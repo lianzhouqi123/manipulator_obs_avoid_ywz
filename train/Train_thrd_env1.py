@@ -55,10 +55,10 @@ gae_lambda = 0.95
 device = torch.device("cuda")
 
 ppo_epoch = 50
-data_chunk_length = 50
+data_chunk_length = 80
 threading = 10
-episodes = 1000
-episode_length = 800
+episodes = 2000
+episode_length = 600
 
 env = Env(show_mode=show_mode)
 

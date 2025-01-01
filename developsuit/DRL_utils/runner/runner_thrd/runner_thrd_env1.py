@@ -57,54 +57,60 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, kk, all_step, al
                   "rewards": np.zeros((episode_length, 1, 1, 1), dtype=np.float32),
                   "returns": np.zeros((episode_length, 1, 1, 1), dtype=np.float32),
                   "dones": np.zeros((episode_length, 1, 1, 1), dtype=np.float32)}
-        env.reset()
-        with lock:
-            all_episode.value = all_episode.value + 1
 
-        step_r = 0
-        reward_epi = 0
-        for i_step in range(episode_length):
-            # 取robot观测
-            obs = env.get_obs()
-            obs = np.expand_dims(np.expand_dims(obs, axis=0), axis=0)
-            buffer["obs"][i_step] = obs.copy()
-
-            # 计算robot动作
-            with torch.no_grad():
-                policy.prep_rollout()
-                actions, action_log_probs, action_norms = policy.get_actions(obs, deterministic=False)
-                actions, action_log_probs, action_norms = \
-                    _t2n(actions), _t2n(action_log_probs), _t2n(action_norms)
-
-            # critic观测
-            buffer["critic_obs"][i_step] = obs.copy()
-            with torch.no_grad():
-                policy.prep_rollout()
-                values = _t2n(policy.get_values(obs))
-
-            # 运行环境，获得奖励，done
-            rewards, dones, _ = env.step(actions)
-            if i_step == episode_length - 1:
-                epi_done = True
-            else:
-                epi_done = False
-            dones = dones | epi_done
-            dones = np.array([dones]).reshape([1, 1, 1])
-
-            # 存数据
-            rewards = rewards.reshape([1, 1, 1])
-            rewards = reward_scal(rewards)
-            reward_epi += rewards[0, 0, 0]
-            buffer["actions"][i_step] = actions
-            buffer["action_log_probs"][i_step] = action_log_probs
-            buffer["action_norms"][i_step] = action_norms
-            buffer["values"][i_step] = values
-            buffer["rewards"][i_step] = rewards
-            buffer["dones"][i_step] = dones
-
+        i_save = 0
+        while i_save < episode_length:
+            env.reset()
             with lock:
-                all_step.value = all_step.value + 1
-            step_r += 1
+                all_episode.value = all_episode.value + 1
+
+            reward_epi = 0
+            for i_step in range(episode_length):
+                # 取robot观测
+                obs = env.get_obs()
+                obs = np.expand_dims(np.expand_dims(obs, axis=0), axis=0)
+                buffer["obs"][i_step] = obs.copy()
+
+                # 计算robot动作
+                with torch.no_grad():
+                    policy.prep_rollout()
+                    actions, action_log_probs, action_norms = policy.get_actions(obs, deterministic=False)
+                    actions, action_log_probs, action_norms = \
+                        _t2n(actions), _t2n(action_log_probs), _t2n(action_norms)
+
+                # critic观测
+                buffer["critic_obs"][i_step] = obs.copy()
+                with torch.no_grad():
+                    policy.prep_rollout()
+                    values = _t2n(policy.get_values(obs))
+
+                # 运行环境，获得奖励，done
+                rewards, dones, _ = env.step(actions)
+                if i_step == episode_length - 1:
+                    epi_done = True
+                else:
+                    epi_done = False
+                dones = dones | epi_done
+                dones = np.array([dones]).reshape([1, 1, 1])
+
+                # 存数据
+                rewards = rewards.reshape([1, 1, 1])
+                rewards = reward_scal(rewards)
+                reward_epi += rewards[0, 0, 0]
+                if i_save < episode_length:
+                    buffer["actions"][i_save] = actions
+                    buffer["action_log_probs"][i_save] = action_log_probs
+                    buffer["action_norms"][i_save] = action_norms
+                    buffer["values"][i_save] = values
+                    buffer["rewards"][i_save] = rewards
+                    buffer["dones"][i_save] = dones
+                    i_save += 1
+
+                with lock:
+                    all_step.value = all_step.value + 1
+
+                if dones[0, 0, 0]:
+                    break
 
         # 计算return
         # 计算T+1的value
