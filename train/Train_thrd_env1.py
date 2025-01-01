@@ -16,12 +16,12 @@ run_mode = "train"
 # run_mode = "test"
 # run_mode = "plot_track"
 
-load_file_test = "../result/1/101/"
+load_file_test = "../result/1/102/"
 
 # load_file_train = "../result/1/101/"
 load_file_train = None
 
-save_file = "../result/1/101/"
+save_file = "../result/1/102/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
@@ -46,18 +46,18 @@ if success_ratio_test:
 
 log_file_all = "../log/1/"
 ###########################################################
-actor_lr = 1e-4
-critic_lr = 3e-4
+actor_lr = 1e-3
+critic_lr = 3e-3
 min_lr = 0
 reward_stop_n = 1e5
-gamma = 0.94
-gae_lambda = 0.95
+gamma = 0.98
+gae_lambda = 0.98
 device = torch.device("cuda")
 
 ppo_epoch = 50
 data_chunk_length = 80
 threading = 10
-episodes = 2000
+episodes = 3000
 episode_length = 600
 
 env = Env(show_mode=show_mode)

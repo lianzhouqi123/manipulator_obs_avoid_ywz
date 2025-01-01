@@ -1,4 +1,4 @@
-from developsuit.assets.bodies.obstacle.obstacle_cylinder_nomove import Obstacle
+from developsuit.assets.bodies.obstacle.obstacle_sphere_nomove import Obstacle
 import numpy as np
 import numpy.random as rdm
 import math as m
@@ -16,7 +16,7 @@ class Fix_Obs:
                                    ], dtype=np.double)
 
         # rdm_range = [[rmin, rmax]]
-        self.rdm_range = np.array([[0.05, 0.1], ])
+        self.rdm_range = np.array([[0.01, 0.1], ])
 
     def reset(self):
         self.obstacle_detach()

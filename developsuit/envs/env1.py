@@ -13,10 +13,10 @@ class Env(SingleArmObsAvoid):
         self.obs_dim_robot = 13
         self.action_dim_robot = 6
         self.obs_critic_dim = self.obs_dim_robot
-        self.car_vel_max_step = np.array([0.01])
-        self.action_max = self.car_vel_max_step
+        self.arm_vel_max_step = np.array([0.01] * self.arm.num_joints)
+        self.action_max = self.arm_vel_max_step
 
-        self.max_obs_dis = 1  # 相对于基座
+        self.max_obs_dis = 1.5  # 相对于基座
         self.target_range = np.array([[0.5, 0.7], [-0.2, 0.2], [0.3, 0.6]])
 
     def reset(self):
@@ -97,7 +97,7 @@ class Env(SingleArmObsAvoid):
         return observation.reshape([-1])
 
     def get_reward(self, test=False):
-        R_Is_Cnt = -20
+        R_Is_Cnt = -10
 
         # 到达奖励
         R_T, flag_arrive, dis_t = self.get_reward_arrive(test)
@@ -122,7 +122,7 @@ class Env(SingleArmObsAvoid):
             dis_min_t = 0.05
         else:
             dis_min_t = 0.02
-        R_Arrive = 15
+        R_Arrive = 20
         c_T, c_T2, c_T3 = 3, 0, -2
 
         # 算每个follower的目标位置
@@ -146,8 +146,8 @@ class Env(SingleArmObsAvoid):
         return R_T, flag_arrive, dis_t
 
     def get_reward_robot_obs(self):
-        delta_o1, delta_o2 = 0.12, 0.4
-        c_O = 1 / 8
+        delta_o1, delta_o2 = 0.15, 0.4
+        c_O = 1 / 20
 
         # 障碍奖励
         dis_obstacle = np.min(self.target_dis, keepdims=True)

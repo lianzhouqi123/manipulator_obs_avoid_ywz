@@ -35,7 +35,7 @@ class SingleArmObsAvoid:
                     obs_arena = globals()[fix_obs_arena_name]
                     self.obstacle_arena = obs_arena(self._arena)
             else:
-                self.obstacle_arena = Rdm_Obs(self._arena, obs_num="Rdm")
+                self.obstacle_arena = Rdm_Obs(self._arena, obs_num=1)
             self.obstacle_arena.reset()
             self.obstacle_arena.obstacle_create()
 

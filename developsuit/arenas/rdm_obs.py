@@ -1,20 +1,21 @@
-from developsuit.assets.bodies.obstacle.obstacle_cylinder_nomove import Obstacle
+from developsuit.assets.bodies.obstacle.obstacle_sphere_nomove import Obstacle
 import numpy as np
 import numpy.random as rdm
 import math as m
 
 
 class Rdm_Obs:
-    def __init__(self, arena, rdm_size_range=None, rdm_pos_range=None):
+    def __init__(self, arena, obs_num=1, rdm_size_range=None, rdm_pos_range=None):
         self.arena = arena
+        self.obs_num = int(obs_num)
         # rdm_range = [[rmin, rmax]]
         if rdm_size_range is None:
-            rdm_size_range = np.array([[0.15, 0.45],
-                                       [-0.5, 0.5],
-                                       [0.0, 1.0], ])
+            rdm_size_range = np.array([[0.01, 0.1], ])
         self.rdm_size_range = rdm_size_range
         if rdm_pos_range is None:
-            rdm_pos_range = np.array([[0.05, 0.1], ])
+            rdm_pos_range = np.array([[0.15, 0.45],
+                                       [-0.5, 0.5],
+                                       [0.0, 1.0], ])
         self.rdm_pos_range = rdm_pos_range
 
         self.obstacles = []
