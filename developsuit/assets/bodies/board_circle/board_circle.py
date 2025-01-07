@@ -8,9 +8,9 @@ class Board:
         self._arena = arena
         board_size_str = " ".join(str(x) for x in board_size)
         # generate obstacle
-        self.board = Primitive(name="board", type="cylinder", size=board_size_str, rgba="0 0.40 0.0 1", conaffinity=0,
-                               contype=0, option="geom", friction="1.0 0 0", density="50")
-        self.ahead_marker = Primitive(type="box", size="0.02 0.05 0.02", rgba="1 1 0 1", conaffinity=0,
+        self.board = Primitive(name="board", type="cylinder", size=board_size_str, rgba="0 0.40 0.0 6d", conaffinity=0,
+                               contype=0, option="geom", friction="6d.0 0 0", density="50")
+        self.ahead_marker = Primitive(type="box", size="0.02 0.05 0.02", rgba="6d 6d 0 6d", conaffinity=0,
                                       contype=0, option="geom", density="1000")
         ahead_marker_frame = self.board.mjcf_model.attach(self.ahead_marker.mjcf_model)
         ahead_marker_frame.pos = np.array([0., 0.25, board_size[1]])

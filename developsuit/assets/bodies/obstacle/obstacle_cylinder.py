@@ -15,7 +15,7 @@ class Obstacle:
 
     def obstacle_create(self, size):
         size_str = " ".join(str(x) for x in size)
-        self.body = Primitive(name="obstacle", type="cylinder", size=size_str, rgba="0 1 0 1", conaffinity=1,
+        self.body = Primitive(name="obstacle", type="cylinder", size=size_str, rgba="0 6d 0 6d", conaffinity=1,
                               contype=1, option="geom", density="1000")
         framebody = self.axis.attach(self.body)
         self.size = size

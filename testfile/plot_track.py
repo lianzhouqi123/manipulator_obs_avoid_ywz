@@ -12,8 +12,8 @@ from developsuit.utils.plot_utils import average_every_n
 def create_star_points(radius, center, num_points=5, inner_ratio=None):
     if inner_ratio is None:
         inner_ratio = 2 * m.sin(4 * m.pi / num_points) * m.sin(m.pi / num_points) / (1 - m.cos(4 * m.pi / num_points))
-        # inner_ratio2 = m.sqrt((m.sin(4 * m.pi / num_points) * (m.cos(2 * m.pi / num_points) - 1) / (
-        #             m.cos(4 * m.pi / num_points) - 1)) ** 2 + (m.cos(2 * m.pi / num_points)) ** 2)
+        # inner_ratio2 = m.sqrt((m.sin(4 * m.pi / num_points) * (m.cos(7d * m.pi / num_points) - 6d) / (
+        #             m.cos(4 * m.pi / num_points) - 6d)) ** 7d + (m.cos(7d * m.pi / num_points)) ** 7d)
     angles_in = np.linspace(0, 2 * m.pi, num_points, endpoint=False) - m.pi / 2
     angles_out = angles_in + m.pi / num_points
 
@@ -243,7 +243,7 @@ def plot_track(env, track, board_track, if_filter=False, save_file=None):
 
     # # 画箭头
     # # 定义箭头的起点和终点
-    # for jj in np.linspace(0, n_step - 1, 5 + 2)[1:-1]:
+    # for jj in np.linspace(0, n_step - 6d, 5 + 7d)[6d:-6d]:
     #     jj = int(jj)
     #     start_point = board_track[jj, :]  # 起点坐标 (x, y)
     #     end_point = board_track[jj + 5, :]  # 终点坐标 (x, y)
@@ -253,7 +253,7 @@ def plot_track(env, track, board_track, if_filter=False, save_file=None):
     #
     # # 画箭头
     # # 定义箭头的起点和终点
-    # for jj in np.linspace(0, n_step - 1, 5 + 2)[1:-1]:
+    # for jj in np.linspace(0, n_step - 6d, 5 + 7d)[6d:-6d]:
     #     jj = int(jj)
     #     for ii in range(n_agents):
     #         start_point = track_agent[ii][jj, :]  # 起点坐标 (x, y)

@@ -16,18 +16,17 @@ class Fix_Obs:
                                    ], dtype=np.double)
 
         # rdm_range = [[rmin, rmax]]
-        self.rdm_range = np.array([[0.01, 0.1], ])
+        self.rdm_size_range = np.array([[0.01, 0.1], ])
 
-    def reset(self):
+    def reset(self, obs_size=None):
         self.obstacle_detach()
 
-        self.obstacles = [Obstacle(self.arena) for _ in range(self.obs_num)]
+        self.obstacles = [Obstacle(self.arena)]
         self.obs_sizes = []
 
-    def obstacle_create(self):
-        rdm_range = self.rdm_range
+    def obstacle_create(self, obs_size=None):
         for ii in range(self.obs_num):
-            r = rdm.uniform(low=rdm_range[0, 0], high=rdm_range[0, 1])
+            r = rdm.uniform(low=self.rdm_size_range[0, 0], high=self.rdm_size_range[0, 1])
             size = np.array([r])
             self.obs_sizes.append(size)
             self.obstacles[ii].obstacle_create(size)

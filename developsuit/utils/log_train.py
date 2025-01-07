@@ -1,7 +1,7 @@
 import inspect
 from datetime import datetime
 import os
-from developsuit.envs.single_arm_obsavoid import SingleArmObsAvoid
+from developsuit.envs.single_arm7d_obsavoid import SingleArm7dObsAvoid
 
 
 # from developsuit.envs.MAPPO_env4_2 import env
@@ -88,7 +88,7 @@ def log_func(env, runner, other_func=None):
 
     # 加入奖励函数
     # 获取父类的所有方法名（不包括继承自 object 的方法）
-    parent_methods = {attr for cls in inspect.getmro(SingleArmObsAvoid) for attr in dir(cls) if
+    parent_methods = {attr for cls in inspect.getmro(SingleArm7dObsAvoid) for attr in dir(cls) if
                       inspect.ismethod(getattr(cls, attr, None)) and attr not in dir(object())}
 
     # 获取 env 对象中所有方法和属性的名字

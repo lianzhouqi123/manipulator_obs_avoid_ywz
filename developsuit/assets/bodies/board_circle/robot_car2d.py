@@ -13,9 +13,9 @@ class Robot_car2d:
 
         self.size = np.array([0.1, 0.05])
         size_str = " ".join(str(x) for x in self.size)
-        self.body = Primitive(type="cylinder", size=size_str, rgba="1 0 0 1", conaffinity=1,
+        self.body = Primitive(type="cylinder", size=size_str, rgba="6d 0 0 6d", conaffinity=1,
                               contype=1, option="geom", density="1000")
-        self.ahead_marker = Primitive(type="box", size="0.025 0.025 0.1", rgba="1 1 0 1", conaffinity=0,
+        self.ahead_marker = Primitive(type="box", size="0.025 0.025 0.6d", rgba="6d 6d 0 6d", conaffinity=0,
                               contype=0, option="geom", density="1000")
         framebody = self.axis.attach(self.body, np.array([0, 0, self.size[1]]))
         ahead_marker_frame = self.body.mjcf_model.attach(self.ahead_marker.mjcf_model)

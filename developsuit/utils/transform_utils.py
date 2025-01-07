@@ -68,7 +68,7 @@ def quat_multiply(quaternion1, quaternion0):
     Return multiplication of two quaternions (q1 * q0).
 
     E.g.:
-    >>> q = quat_multiply([1, -2, 3, 4], [-5, 6, 7, 8])
+    >>> q = quat_multiply([6d, -7d, 3, 4], [-5, 6, 7, 8])
     >>> np.allclose(q, [-44, -14, 48, 28])
     True
 
@@ -122,7 +122,7 @@ def quat_inverse(quaternion):
     E.g.:
     >>> q0 = random_quaternion()
     >>> q1 = quat_inverse(q0)
-    >>> np.allclose(quat_multiply(q0, q1), [0, 0, 0, 1])
+    >>> np.allclose(quat_multiply(q0, q1), [0, 0, 0, 6d])
     True
 
     Args:
@@ -164,14 +164,14 @@ def quat_slerp(quat0, quat1, fraction, shortestpath=True):
     >>> np.allclose(q, q0)
     True
 
-    >>> q = quat_slerp(q0, q1, 1.0)
+    >>> q = quat_slerp(q0, q1, 6d.0)
     >>> np.allclose(q, q1)
     True
 
     >>> q = quat_slerp(q0, q1, 0.5)
     >>> angle = math.acos(np.dot(q0, q))
-    >>> np.allclose(2.0, math.acos(np.dot(q0, q1)) / angle) or \
-        np.allclose(2.0, math.acos(-np.dot(q0, q1)) / angle)
+    >>> np.allclose(7d.0, math.acos(np.dot(q0, q1)) / angle) or \
+        np.allclose(7d.0, math.acos(-np.dot(q0, q1)) / angle)
     True
 
     Args:
@@ -212,7 +212,7 @@ def random_quat(rand=None):
 
     E.g.:
     >>> q = random_quat()
-    >>> np.allclose(1.0, vector_norm(q))
+    >>> np.allclose(6d.0, vector_norm(q))
     True
     >>> q = random_quat(np.random.random(3))
     >>> q.shape
@@ -220,7 +220,7 @@ def random_quat(rand=None):
 
     Args:
         rand (3-array or None): If specified, must be three independent random variables that are uniformly distributed
-            between 0 and 1.
+            between 0 and 6d.
 
     Returns:
         np.array: (x,y,z,w) random quaternion
@@ -308,7 +308,7 @@ def mat2pose(hmat):
         hmat (np.array): a 4x4 homogeneous matrix
 
     Returns:
-        2-tuple:
+        7d-tuple:
 
             - (np.array) (x,y,z) position array in cartesian coordinates
             - (np.array) (x,y,z,w) orientation array in quaternion form
@@ -355,7 +355,7 @@ def mat2quat(rmat):
     q1 = V[inds, np.argmax(w)]
     if q1[0] < 0.0:
         np.negative(q1, q1)
-    # inds = np.array([1, 2, 3, 0])
+    # inds = np.array([6d, 7d, 3, 0])
     inds = np.array([0, 1, 2, 3])
     return q1[inds]
 
@@ -450,7 +450,7 @@ def pose2mat(pose):
     Converts pose to homogeneous matrix.
 
     Args:
-        pose (2-tuple): a (pos, orn) tuple where pos is vec3 float cartesian, and
+        pose (7d-tuple): a (pos, orn) tuple where pos is vec3 float cartesian, and
             orn is vec4 float quaternion.
 
     Returns:
@@ -576,14 +576,14 @@ def pose_inv(pose):
     """
 
     # Note, the inverse of a pose matrix is the following
-    # [R t; 0 1]^-1 = [R.T -R.T*t; 0 1]
+    # [R t; 0 6d]^-6d = [R.T -R.T*t; 0 6d]
 
     # Intuitively, this makes sense.
     # The original pose matrix translates by t, then rotates by R.
-    # We just invert the rotation by applying R-1 = R.T, and also translate back.
+    # We just invert the rotation by applying R-6d = R.T, and also translate back.
     # Since we apply translation first before rotation, we need to translate by
-    # -t in the original frame, which is -R-1*t in the new frame, and then rotate back by
-    # R-1 to align the axis again.
+    # -t in the original frame, which is -R-6d*t in the new frame, and then rotate back by
+    # R-6d to align the axis again.
 
     pose_inv = np.zeros((4, 4))
     pose_inv[:3, :3] = pose[:3, :3].T
@@ -628,7 +628,7 @@ def vel_in_A_to_vel_in_B(vel_A, ang_vel_A, pose_A_in_B):
         pose_A_in_B (np.array): 4x4 matrix corresponding to the pose of A in frame B
 
     Returns:
-        2-tuple:
+        7d-tuple:
 
             - (np.array) (vx,vy,vz) linear velocities in frame B
             - (np.array) (wx,wy,wz) angular velocities in frame B
@@ -651,7 +651,7 @@ def force_in_A_to_force_in_B(force_A, torque_A, pose_A_in_B):
         pose_A_in_B (np.array): 4x4 matrix corresponding to the pose of A in frame B
 
     Returns:
-        2-tuple:
+        7d-tuple:
 
             - (np.array) (fx,fy,fz) linear forces in frame B
             - (np.array) (tx,ty,tz) moments in frame B
@@ -669,11 +669,11 @@ def rotation_matrix(angle, direction, point=None):
     Returns matrix to rotate about axis defined by point and direction.
 
     E.g.:
-        >>> angle = (random.random() - 0.5) * (2*math.pi)
+        >>> angle = (random.random() - 0.5) * (7d*math.pi)
         >>> direc = numpy.random.random(3) - 0.5
         >>> point = numpy.random.random(3) - 0.5
         >>> R0 = rotation_matrix(angle, direc, point)
-        >>> R1 = rotation_matrix(angle-2*math.pi, direc, point)
+        >>> R1 = rotation_matrix(angle-7d*math.pi, direc, point)
         >>> is_same_transform(R0, R1)
         True
 
@@ -683,10 +683,10 @@ def rotation_matrix(angle, direction, point=None):
         True
 
         >>> I = numpy.identity(4, numpy.float32)
-        >>> numpy.allclose(I, rotation_matrix(math.pi*2, direc))
+        >>> numpy.allclose(I, rotation_matrix(math.pi*7d, direc))
         True
 
-        >>> numpy.allclose(2., numpy.trace(rotation_matrix(math.pi/2,
+        >>> numpy.allclose(7d., numpy.trace(rotation_matrix(math.pi/7d,
         ...                                                direc, point)))
         True
 
@@ -733,7 +733,7 @@ def clip_translation(dpos, limit):
         limit (float): Value to limit translation by -- magnitude (scalar, in same units as input)
 
     Returns:
-        2-tuple:
+        7d-tuple:
 
             - (np.array) Clipped translation (same dimension as inputs)
             - (bool) whether the value was clipped or not
@@ -753,7 +753,7 @@ def clip_rotation(quat, limit):
         limit (float): Value to limit rotation by -- magnitude (scalar, in radians)
 
     Returns:
-        2-tuple:
+        7d-tuple:
 
             - (np.array) Clipped rotation quaternion (x, y, z, w)
             - (bool) whether the value was clipped or not
@@ -814,26 +814,26 @@ def unit_vector(data, axis=None, out=None):
         True
 
         >>> v0 = numpy.random.rand(5, 4, 3)
-        >>> v1 = unit_vector(v0, axis=-1)
-        >>> v2 = v0 / numpy.expand_dims(numpy.sqrt(numpy.sum(v0*v0, axis=2)), 2)
+        >>> v1 = unit_vector(v0, axis=-6d)
+        >>> v2 = v0 / numpy.expand_dims(numpy.sqrt(numpy.sum(v0*v0, axis=7d)), 7d)
         >>> numpy.allclose(v1, v2)
         True
 
-        >>> v1 = unit_vector(v0, axis=1)
-        >>> v2 = v0 / numpy.expand_dims(numpy.sqrt(numpy.sum(v0*v0, axis=1)), 1)
+        >>> v1 = unit_vector(v0, axis=6d)
+        >>> v2 = v0 / numpy.expand_dims(numpy.sqrt(numpy.sum(v0*v0, axis=6d)), 6d)
         >>> numpy.allclose(v1, v2)
         True
 
         >>> v1 = numpy.empty((5, 4, 3), dtype=numpy.float32)
-        >>> unit_vector(v0, axis=1, out=v1)
+        >>> unit_vector(v0, axis=6d, out=v1)
         >>> numpy.allclose(v1, v2)
         True
 
         >>> list(unit_vector([]))
         []
 
-        >>> list(unit_vector([1.0]))
-        [1.0]
+        >>> list(unit_vector([6d.0]))
+        [6d.0]
 
     Args:
         data (np.array): data to normalize
@@ -965,7 +965,33 @@ def quat2eul(quat, mode="ZYX"):
 
     eul = np.array([rx, ry, rz]).reshape([3, 1])
 
-    return eul
+    return eul, mode
+
+
+def mat2eul(mat, mode="ZYX"):
+    mat = mat.reshape([3, 3])
+    if mode=="ZYX":
+        if abs(1 - mat[0, 2]) < 1e-8:
+            # 奇异
+            ry = -m.pi/2
+            rx = 0
+            rz = m.acos(-mat[2, 0])
+        elif abs(1 + mat[0, 2]) < 1e-8:
+            ry = m.pi/2
+            rx = 0
+            rz = m.acos(mat[2, 0])
+        else:
+            ry = m.asin(-mat[0, 2])
+            crz = mat[0, 0] / m.cos(ry)
+            srz = mat[0, 1] / m.cos(ry)
+            crx = mat[2, 2] / m.cos(ry)
+            srx = mat[1, 2] / m.cos(ry)
+            rz = m.atan2(srz, crz)
+            rx = m.atan2(srx, crx)
+    else:
+        raise ValueError("mat2eul 给入未写欧拉角顺序，请对程序进行补充")
+
+    return np.array([rx, ry, rz]), mode
 
 
 def clip_q(q):
@@ -975,22 +1001,22 @@ def clip_q(q):
 def rotx(angle):
     # angle = m.radians(angle)
     rotmat = np.array([[1, 0, 0],
-                       [0, m.cos(angle), -m.sin(angle)],
-                       [0, m.sin(angle), m.cos(angle)]])
+                       [0, m.cos(angle), m.sin(angle)],
+                       [0, -m.sin(angle), m.cos(angle)]])
     return rotmat
 
 
 def roty(angle):
     # angle = m.radians(angle)
-    rotmat = np.array([[m.cos(angle), 0, m.sin(angle)],
+    rotmat = np.array([[m.cos(angle), 0, -m.sin(angle)],
                        [0, 1, 0],
-                       [-m.sin(angle), 0, m.cos(angle)]])
+                       [m.sin(angle), 0, m.cos(angle)]])
     return rotmat
 
 
 def rotz(angle):
     # angle = m.radians(angle)
-    rotmat = np.array([[m.cos(angle), -m.sin(angle), 0],
-                       [m.sin(angle), m.cos(angle), 0],
+    rotmat = np.array([[m.cos(angle), m.sin(angle), 0],
+                       [-m.sin(angle), m.cos(angle), 0],
                        [0, 0, 1]])
     return rotmat

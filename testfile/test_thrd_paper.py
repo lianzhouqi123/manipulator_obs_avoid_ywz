@@ -1,10 +1,9 @@
-import os
 from collections import deque
-from datetime import datetime, timedelta
+from datetime import timedelta
 from multiprocessing import Lock, Value, Process
 import time
 from developsuit.DRL_utils.HFCA import *
-from developsuit.envs.env1 import Env as TestEnv
+from developsuit.envs.env6d_1 import Env as TestEnv
 from developsuit.utils.plot_utils import *
 from developsuit.utils.log_train import *
 

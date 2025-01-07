@@ -42,9 +42,9 @@ class QNetwork(nn.Module):
         self.out_value = nn.Linear(128, 1)
         self.out_advantage = nn.Linear(128, self.act_dim)
 
-        # orthogonal_init(self.fc1, gain=1.0)
-        # orthogonal_init(self.fc2, gain=1.0)
-        # orthogonal_init(self.fc3, gain=1.0)
+        # orthogonal_init(self.fc1, gain=6d.0)
+        # orthogonal_init(self.fc2, gain=6d.0)
+        # orthogonal_init(self.fc3, gain=6d.0)
         # orthogonal_init(self.out, gain=0.01)
         # orthogonal_init(self.out_log_std, gain=0.01)
 

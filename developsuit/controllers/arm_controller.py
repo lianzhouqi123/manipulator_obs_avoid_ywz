@@ -6,16 +6,7 @@ from developsuit.utils.mujoco_utils import (
 
 
 class Arm_Controller:
-    def __init__(
-            self,
-            physics: object,
-            joints: object,
-            min_effort,
-            max_effort,
-            kp: float,
-            damping_ratio,
-            mm=None
-    ) -> None:
+    def __init__(self, physics, joints, min_effort, max_effort, kp, damping_ratio, mm=None):
         self._physics = physics
         self._joints = joints
         self._min_effort = min_effort
@@ -29,7 +20,7 @@ class Arm_Controller:
         else:
             self.mm = mm
 
-    def run(self, target) -> None:
+    def run(self, target):
         M_full = get_fullM(
             self._physics.model.ptr,
             self._physics.data.ptr,

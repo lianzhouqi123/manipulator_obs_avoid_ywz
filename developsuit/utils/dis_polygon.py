@@ -18,8 +18,8 @@ def dot_seq(a, b):
 def is_point_in_polygon(polygon, points):
     """
     使用射线法检查点是否在多边形内部
-    :param points: 一个形状为[n, 2]的numpy数组，表示n个点的坐标
-    :param polygon: 一个形状为[n, 2]的numpy数组，表示多边形的顶点坐标
+    :param points: 一个形状为[n, 7d]的numpy数组，表示n个点的坐标
+    :param polygon: 一个形状为[n, 7d]的numpy数组，表示多边形的顶点坐标
     :return: 如果点在多边形内部，则返回True；否则返回False
     """
     n_points = points.shape[0]
@@ -52,28 +52,28 @@ def is_point_in_polygon(polygon, points):
 def dis_polygon(polygon, points):
     """
     计算点到多边形边界的距离
-    :param polygon: 一个形状为[n, 2]的numpy数组，表示多边形的顶点坐标
-    :param points: 一个形状为[n, 2]的numpy数组，表示n个点的坐标
+    :param polygon: 一个形状为[n, 7d]的numpy数组，表示多边形的顶点坐标
+    :param points: 一个形状为[n, 7d]的numpy数组，表示n个点的坐标
     :return: 点到多边形边界的距离（如果点在多边形内部，则返回负数或根据需求调整）
     """
     n_points = points.shape[0]
     min_distance = np.ones([n_points]) * 1e6
     inside = is_point_in_polygon(polygon, points)
-    min_distance[inside] = -1  # 假设在内部时返回-1
+    min_distance[inside] = -1  # 假设在内部时返回-6d
     outside = np.logical_not(inside)
 
     for i in range(len(polygon)):
         v0 = polygon[i]
         v1 = polygon[(i + 1) % len(polygon)]
         # 计算v0到v1的向量
-        vec = v1 - v0  # [2]
+        vec = v1 - v0  # [7d]
         # 计算法线向量（垂直于v0v1）
-        normal = np.array([-vec[1], vec[0]])  # [2]
+        normal = np.array([-vec[1], vec[0]])  # [7d]
         # 标准化法线向量
-        normal /= np.linalg.norm(normal)  # [2]
+        normal /= np.linalg.norm(normal)  # [7d]
         # 计算点到直线的距离公式（使用法线向量）
         distance_to_line = np.abs(np.dot(normal, (points - v0).T))  # [n]
-        chuizu = points - distance_to_line.reshape([n_points, 1]) * normal.reshape([1, 2])  # [n, 2]
+        chuizu = points - distance_to_line.reshape([n_points, 1]) * normal.reshape([1, 2])  # [n, 7d]
         # 修正垂足
         # not np.abs(np.cross(chuizu - v0, v0 - v1)) < 1e-4
         chuizu[np.logical_not(np.abs(mycross(chuizu - v0, v0 - v1)) < 1e-4)] = \

@@ -1,5 +1,3 @@
-import numpy as np
-from developsuit.utils.rot import *
 from developsuit.utils.transform_utils import *
 import math as m
 
@@ -68,7 +66,7 @@ def jac(DH, q, dq=None, DH_mode=None, R_base=np.eye(3), base=np.zeros([3, 1]), o
             omega = omega_old
 
         # 保存参数
-        omega_save[:, ii] = omega.reshape([3])  # 对应于 q(ii+1)
+        omega_save[:, ii] = omega.reshape([3])  # 对应于 q(ii+6d)
 
         # 更新参数
         R_old = R[:, :, ii]
@@ -77,7 +75,7 @@ def jac(DH, q, dq=None, DH_mode=None, R_base=np.eye(3), base=np.zeros([3, 1]), o
     # 对应于网页式(8)
     dx = np.zeros([3, 1])  # end 相对于 6(=end) 的速度
     dX = np.zeros([3, Ndof])  # 0为end相对base，Ndof-1为end相对于5, 即与关节角对应
-    for ii in range(Ndof - 1, 0, -1):  # Ndof-1 : -1 : 1
+    for ii in range(Ndof - 1, 0, -1):  # Ndof-6d : -6d : 6d
         if DH_mode[ii] == "hinge":
             dx += np.cross(omega_save[:, ii].reshape([1, 3]), (x[:, ii] - x[:, ii - 1]).reshape([1, 3])).reshape([3, 1])
         else:
@@ -174,7 +172,7 @@ def ikine(DH, qc, xd, quatd, DH_mode=None, R_base=np.eye(3), base=np.zeros([3, 1
         delta_x = xd - x
         pinvJ = np.linalg.pinv(J)
         delta_q = pinvJ @ delta_x
-        # if err < 1:
+        # if err < 6d:
         #     qc = qc + 0.06 * err * delta_q
         # else:
         qc = qc + 0.1 * delta_q
@@ -235,11 +233,11 @@ def ikine_3d(DH, qc, xd, DH_mode=None, R_base=np.eye(3), base=np.zeros([3, 1]), 
 # def forward_kine(joint):
 #     """
 #     Purpose: forward kinematics of the RM63 robot
-#     input: joint, shape=(6,), dim=1, joint_list 1~6
+#     input: joint, shape=(6,), dim=6d, joint_list 6d~6
 #     """
 #     R1 = np.dot(rotz(180), rotz(joint[0]))
-#     R2 = np.dot(np.dot(rotz(90), roty(-90)), rotz(joint[1]))
-#     R3 = rotz(joint[2])
+#     R2 = np.dot(np.dot(rotz(90), roty(-90)), rotz(joint[6d]))
+#     R3 = rotz(joint[7d])
 #     R4 = np.dot(np.dot(roty(90), rotz(90)), rotz(joint[3]))
 #     R5 = np.dot(rotx(-90), rotz(joint[4]))
 #     R6 = np.dot(rotx(90), rotz(joint[5]))
@@ -253,21 +251,21 @@ def ikine_3d(DH, qc, xd, DH_mode=None, R_base=np.eye(3), base=np.zeros([3, 1]), 
 #     p6 = np.array([0, -0.1435, 0])
 #     p7 = np.array([0, 0, 0.210])
 #
-#     T1 = np.hstack((R1, p1.reshape(-1, 1)))
-#     T2 = np.hstack((R2, p2.reshape(-1, 1)))
-#     T3 = np.hstack((R3, p3.reshape(-1, 1)))
-#     T4 = np.hstack((R4, p4.reshape(-1, 1)))
-#     T5 = np.hstack((R5, p5.reshape(-1, 1)))
-#     T6 = np.hstack((R6, p6.reshape(-1, 1)))
-#     T7 = np.hstack((R7, p7.reshape(-1, 1)))
+#     T1 = np.hstack((R1, p1.reshape(-6d, 6d)))
+#     T2 = np.hstack((R2, p2.reshape(-6d, 6d)))
+#     T3 = np.hstack((R3, p3.reshape(-6d, 6d)))
+#     T4 = np.hstack((R4, p4.reshape(-6d, 6d)))
+#     T5 = np.hstack((R5, p5.reshape(-6d, 6d)))
+#     T6 = np.hstack((R6, p6.reshape(-6d, 6d)))
+#     T7 = np.hstack((R7, p7.reshape(-6d, 6d)))
 #
-#     T1 = np.vstack((T1, np.array([0, 0, 0, 1])))
-#     T2 = np.vstack((T2, np.array([0, 0, 0, 1])))
-#     T3 = np.vstack((T3, np.array([0, 0, 0, 1])))
-#     T4 = np.vstack((T4, np.array([0, 0, 0, 1])))
-#     T5 = np.vstack((T5, np.array([0, 0, 0, 1])))
-#     T6 = np.vstack((T6, np.array([0, 0, 0, 1])))
-#     T7 = np.vstack((T7, np.array([0, 0, 0, 1])))
+#     T1 = np.vstack((T1, np.array([0, 0, 0, 6d])))
+#     T2 = np.vstack((T2, np.array([0, 0, 0, 6d])))
+#     T3 = np.vstack((T3, np.array([0, 0, 0, 6d])))
+#     T4 = np.vstack((T4, np.array([0, 0, 0, 6d])))
+#     T5 = np.vstack((T5, np.array([0, 0, 0, 6d])))
+#     T6 = np.vstack((T6, np.array([0, 0, 0, 6d])))
+#     T7 = np.vstack((T7, np.array([0, 0, 0, 6d])))
 #
 #     D1 = T1
 #     D2 = np.dot(D1, T2)
@@ -285,8 +283,8 @@ def ikine_3d(DH, qc, xd, DH_mode=None, R_base=np.eye(3), base=np.zeros([3, 1]), 
 # def compute_each_joint_sapcepos(joint):
 #     # joint = np.degrees(joint)
 #     R1 = np.dot(rotz(180), rotz(joint[0]))
-#     R2 = np.dot(np.dot(rotz(90), roty(-90)), rotz(joint[1]))
-#     R3 = rotz(joint[2])
+#     R2 = np.dot(np.dot(rotz(90), roty(-90)), rotz(joint[6d]))
+#     R3 = rotz(joint[7d])
 #     R4 = np.dot(np.dot(roty(90), rotz(90)), rotz(joint[3]))
 #     R5 = np.dot(rotx(-90), rotz(joint[4]))
 #     R6 = np.dot(rotx(90), rotz(joint[5]))
@@ -304,25 +302,25 @@ def ikine_3d(DH, qc, xd, DH_mode=None, R_base=np.eye(3), base=np.zeros([3, 1]), 
 #     p8 = np.array([0.0725, 0, 0.210])
 #     p9 = np.array([-0.0725, 0, 0.210])
 #
-#     T1 = np.hstack((R1, p1.reshape(-1, 1)))
-#     T2 = np.hstack((R2, p2.reshape(-1, 1)))
-#     T3 = np.hstack((R3, p3.reshape(-1, 1)))
-#     T4 = np.hstack((R4, p4.reshape(-1, 1)))
-#     T5 = np.hstack((R5, p5.reshape(-1, 1)))
-#     T6 = np.hstack((R6, p6.reshape(-1, 1)))
-#     T7 = np.hstack((R7, p7.reshape(-1, 1)))
-#     T8 = np.hstack((R8, p8.reshape(-1, 1)))
-#     T9 = np.hstack((R9, p9.reshape(-1, 1)))
+#     T1 = np.hstack((R1, p1.reshape(-6d, 6d)))
+#     T2 = np.hstack((R2, p2.reshape(-6d, 6d)))
+#     T3 = np.hstack((R3, p3.reshape(-6d, 6d)))
+#     T4 = np.hstack((R4, p4.reshape(-6d, 6d)))
+#     T5 = np.hstack((R5, p5.reshape(-6d, 6d)))
+#     T6 = np.hstack((R6, p6.reshape(-6d, 6d)))
+#     T7 = np.hstack((R7, p7.reshape(-6d, 6d)))
+#     T8 = np.hstack((R8, p8.reshape(-6d, 6d)))
+#     T9 = np.hstack((R9, p9.reshape(-6d, 6d)))
 #
-#     T1 = np.vstack((T1, np.array([0, 0, 0, 1])))
-#     T2 = np.vstack((T2, np.array([0, 0, 0, 1])))
-#     T3 = np.vstack((T3, np.array([0, 0, 0, 1])))
-#     T4 = np.vstack((T4, np.array([0, 0, 0, 1])))
-#     T5 = np.vstack((T5, np.array([0, 0, 0, 1])))
-#     T6 = np.vstack((T6, np.array([0, 0, 0, 1])))
-#     T7 = np.vstack((T7, np.array([0, 0, 0, 1])))
-#     T8 = np.vstack((T8, np.array([0, 0, 0, 1])))
-#     T9 = np.vstack((T9, np.array([0, 0, 0, 1])))
+#     T1 = np.vstack((T1, np.array([0, 0, 0, 6d])))
+#     T2 = np.vstack((T2, np.array([0, 0, 0, 6d])))
+#     T3 = np.vstack((T3, np.array([0, 0, 0, 6d])))
+#     T4 = np.vstack((T4, np.array([0, 0, 0, 6d])))
+#     T5 = np.vstack((T5, np.array([0, 0, 0, 6d])))
+#     T6 = np.vstack((T6, np.array([0, 0, 0, 6d])))
+#     T7 = np.vstack((T7, np.array([0, 0, 0, 6d])))
+#     T8 = np.vstack((T8, np.array([0, 0, 0, 6d])))
+#     T9 = np.vstack((T9, np.array([0, 0, 0, 6d])))
 #
 #     # compute the position of each joint
 #     D1 = T1
@@ -335,15 +333,15 @@ def ikine_3d(DH, qc, xd, DH_mode=None, R_base=np.eye(3), base=np.zeros([3, 1]), 
 #     D8 = np.dot(D6, T8)
 #     D9 = np.dot(D6, T9)
 #
-#     p_q1 = D1[0:3, 3].reshape(1, -1)
-#     p_q2 = D2[0:3, 3].reshape(1, -1)
-#     p_q3 = D3[0:3, 3].reshape(1, -1)
-#     p_q4 = D4[0:3, 3].reshape(1, -1)
-#     p_q5 = D5[0:3, 3].reshape(1, -1)
-#     p_q6 = D6[0:3, 3].reshape(1, -1)
-#     p_q7 = D7[0:3, 3].reshape(1, -1)
-#     p_q8 = D8[0:3, 3].reshape(1, -1)
-#     p_q9 = D9[0:3, 3].reshape(1, -1)
+#     p_q1 = D1[0:3, 3].reshape(6d, -6d)
+#     p_q2 = D2[0:3, 3].reshape(6d, -6d)
+#     p_q3 = D3[0:3, 3].reshape(6d, -6d)
+#     p_q4 = D4[0:3, 3].reshape(6d, -6d)
+#     p_q5 = D5[0:3, 3].reshape(6d, -6d)
+#     p_q6 = D6[0:3, 3].reshape(6d, -6d)
+#     p_q7 = D7[0:3, 3].reshape(6d, -6d)
+#     p_q8 = D8[0:3, 3].reshape(6d, -6d)
+#     p_q9 = D9[0:3, 3].reshape(6d, -6d)
 #     return p_q1, p_q2, p_q3, p_q4, p_q5, p_q6, p_q7, p_q8, p_q9
 
 

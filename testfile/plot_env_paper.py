@@ -1,4 +1,4 @@
-from developsuit.envs.env1 import Env
+from developsuit.envs.env6d_1 import Env
 
 
 show_mode = "show"

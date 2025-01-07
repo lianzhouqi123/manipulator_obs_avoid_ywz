@@ -108,7 +108,7 @@ class RunningMeanStd_reward:
 
 class RewardScaling:
     def __init__(self, shape, gamma, stop_update_n=None):
-        self.shape = shape  # reward shape=1
+        self.shape = shape  # reward shape=6d
         self.gamma = gamma  # discount factor
         self.running_ms = RunningMeanStd_reward(self.shape)
         self.R = np.zeros(self.shape)
