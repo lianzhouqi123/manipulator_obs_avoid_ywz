@@ -33,6 +33,7 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, gen_create, gen_
     (gen_input_size, env_create_info_size, gan_low_rate, gan_high_rate) = gen_create
 
     gen = Generator(gen_input_size, env_create_info_size, device)
+    gen.eval()
 
     # 创建环境
     env = Env(show_mode="no_show")
@@ -76,8 +77,10 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, gen_create, gen_
         i_save = 0
         while i_save < episode_length:
             if i_train >= pre_train_epoch:
-                z = np.random.randn(gen_input_size).reshape([1, gen_input_size])
-                env_create_info = gen(z)
+                z = torch.randn([1, gen_input_size], dtype=torch.float32, device=device)
+                with torch.no_grad():
+                    env_create_info = gen(z)
+                    env_create_info = env_create_info.numpy()
                 env_create_info = env_create_info.reshape([-1])
                 env.reset(env_create_info)
             else:
@@ -129,8 +132,9 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, gen_create, gen_
 
                 if env.gan_info(gan_low_rate, gan_high_rate) is not None:
                     data, label = env.gan_info(gan_low_rate, gan_high_rate)
-                    buffer_gan["data"].append(data)
-                    buffer_gan["label"].append(label)
+                    if label[0] == 1:
+                        buffer_gan["data"].append(data)
+                        buffer_gan["label"].append(label)
 
                 with lock:
                     all_step.value = all_step.value + 1
@@ -157,8 +161,12 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, gen_create, gen_
 
         # 传到主线程
         buffer_queue.put(buffer)
-        buffer_gan["data"] = np.concatenate(buffer_gan["data"], axis=0)
-        buffer_gan["label"] = np.concatenate(buffer_gan["label"], axis=0)
+        if len(buffer_gan["data"]) > 0:
+            buffer_gan["data"] = np.vstack(buffer_gan["data"])
+            buffer_gan["label"] = np.vstack(buffer_gan["label"])
+        else:
+            buffer_gan["data"] = np.array(buffer_gan["data"])
+            buffer_gan["label"] = np.array(buffer_gan["label"])
         buffer_gan_queue.put(buffer_gan)
 
         if kk == 0:
@@ -347,7 +355,9 @@ class Runner_gan_env2:
                 policy_critic_queue.put(policy_para_critic)
                 gen_queue.put(para_gen)
             # 输出日志
-            self.log_epi(t_start, epi, reward_epi)
+            gan_buffer_size = self.buffer_gan.data_num
+            gan_real_data_num = self.buffer_gan.real_data_num
+            self.log_epi(t_start, epi, reward_epi, gan_buffer_size, gan_real_data_num)
             # 继续进程
             with lock:
                 for kk in range(self.threading):
@@ -371,6 +381,16 @@ class Runner_gan_env2:
         while 1:
             try:
                 garbage = r_scal_para_queue.get_nowait()
+            except queues.Empty:
+                break
+        while 1:
+            try:
+                garbage = buffer_gan_queue.get_nowait()
+            except queues.Empty:
+                break
+        while 1:
+            try:
+                garbage = gen_queue.get_nowait()
             except queues.Empty:
                 break
         # 确保清除所有内存后，再关闭子进程
@@ -400,9 +420,10 @@ class Runner_gan_env2:
 
         print(train_info)
 
-        return self.reward_list, self.value_loss_all, self.policy_loss_all, train_info
+        return (self.reward_list, self.value_loss_all, self.policy_loss_all,
+                self.gen_loss_all, self.dis_loss_all, train_info)
 
-    def log_epi(self, t_start, episode, reward_epi):
+    def log_epi(self, t_start, episode, reward_epi, gan_buffer_size, gan_real_data_num):
         episode = int(episode)
         self.time_save.append(t_start)
         episode = int(episode)
@@ -417,7 +438,7 @@ class Runner_gan_env2:
         formatted_predict_end_time = predict_end_time.strftime("%Y年%m月%d日 %H时%M分%S秒")
         formatted_now_time = datetime.now().strftime("%Y年%m月%d日 %H时%M分%S秒")
         if episode % 5 == 0:
-            print("Episode {}，奖励：{:.4f}，单步时间：{:.3f}s，预计剩余时间：{:.0f}h:{:.0f}m:{:.0f}s,"
+            print("Episode {}，奖励：{:.4f}，GAN数据量：{:d}/{:d}，单步时间：{:.3f}s，预计剩余时间：{:.0f}h:{:.0f}m:{:.0f}s,"
                   " 预计完成时间: {}, 当前时间: {}"
-                  .format(episode, reward_epi, t_epi, t_h, t_m, t_s,
+                  .format(episode, reward_epi, int(gan_real_data_num), gan_buffer_size, t_epi, t_h, t_m, t_s,
                           formatted_predict_end_time, formatted_now_time))

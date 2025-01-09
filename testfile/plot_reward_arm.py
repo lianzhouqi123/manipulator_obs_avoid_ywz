@@ -8,7 +8,7 @@ def plot_reward_arm(load_file, if_save, show_mode, fix_axis=False):
     save_file = f"../fig/reward/"
 
     try:
-        df_l = pd.read_csv('{}/reward_pl_robot.csv'.format(load_file), header=None)
+        df_l = pd.read_csv('{}/reward_pl.csv'.format(load_file), header=None)
         robot_list = df_l.values.reshape(-1)
     except:
         robot_list = []

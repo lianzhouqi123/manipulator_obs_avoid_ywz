@@ -41,3 +41,11 @@ class Fix_Obs:
         for ii in range(self.obs_num):
             pos = self.obs_poses[ii]
             self.obstacles[ii].set_pos(pos)
+
+    @property
+    def geoms(self):
+        geoms = []
+        for ii in range(self.obs_num):
+            geoms += self.obstacles[ii].geom
+
+        return geoms

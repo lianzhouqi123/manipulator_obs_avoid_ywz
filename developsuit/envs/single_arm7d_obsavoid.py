@@ -36,8 +36,11 @@ class SingleArm7dObsAvoid:
                     self.obstacle_arena = obs_arena(self._arena)
             else:
                 self.obstacle_arena = Rdm_Obs(self._arena, obs_num=1)
+
             self.obstacle_arena.reset()
             self.obstacle_arena.obstacle_create()
+            # 障碍物距离探测器
+            self.obs_dis_sensors = self.add_dis_sensors(geom2=self.obstacle_arena.geoms[0])
 
         # mocap
         self.mocap_t = self._arena.mjcf_model.worldbody.add("body", name="mocap_t", mocap=True)
@@ -51,9 +54,6 @@ class SingleArm7dObsAvoid:
             pos=[0.0, 0.0, 0.0],  # -0.5, -0.7d + 0.4 * np.random.random(), 0.6d
             quat=[1, 0, 0, 0],
         )
-
-        # 终点距离探测器
-        self.target_dis_sensors = self.add_dis_sensor(self.mocap_t)
 
         (self.contact, self._viewer, self._timestep, self.physics, self._step_start,
          self.cnt_permit_id) \
@@ -99,6 +99,8 @@ class SingleArm7dObsAvoid:
                 if self.obstacle_pos_mode != "fixed":
                     self.obstacle_arena.obstacle_set_pos(obs_pos)
 
+                # 障碍物距离探测器
+                self.change_dis_sensors(self.obstacle_arena.geoms[0])
                 self.physics_create()
 
         # 重置物理系统，带入值
@@ -135,18 +137,22 @@ class SingleArm7dObsAvoid:
             if time_until_next_step > 0:
                 time.sleep(time_until_next_step)
 
-    def add_dis_sensor(self, point):
+    def add_dis_sensors(self, body2=None, geom2=None):
         # 添加传感器
         sensors = []
         for ii in range(len(self.arm.geoms)):
             geom = self.arm.geoms[ii]  # mesh物体
 
             # 添加fromto传感器
-            sensor = self.mjcf_model.sensor.add(element_name="distance", geom1=geom, body2=point, cutoff="2.0",
-                                                name="dis_sensor" + str(ii))
+            sensor = self.mjcf_model.sensor.add(element_name="distance", geom1=geom, body2=body2, geom2=geom2,
+                                                cutoff="2.0")
             sensors.append(sensor)
 
         return sensors
+
+    def change_dis_sensors(self, geom2):
+        for ii in range(len(self.mjcf_model.sensor.distance)):
+            self.mjcf_model.sensor.distance[ii].geom2 = geom2
 
     def get_dis_sensors(self, sensors):
         data = np.array(self.physics.bind(sensors).sensordata)
@@ -180,8 +186,8 @@ class SingleArm7dObsAvoid:
         return np.array(self.obstacle_arena.obs_sizes)
 
     @property
-    def target_dis(self):
-        return self.get_dis_sensors(self.target_dis_sensors)
+    def obs_dis(self):
+        return self.get_dis_sensors(self.obs_dis_sensors)
 
     # 大地geom编号
     @property

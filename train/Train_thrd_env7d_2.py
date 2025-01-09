@@ -13,19 +13,19 @@ from testfile.plot_reward_arm import plot_reward_arm
 
 # 注意修改runner中的env
 run_mode = "train"
-run_mode = "test"
+# run_mode = "test"
 # run_mode = "plot_track"
 
-load_file_test = "../result/7d/303/"
+load_file_test = "../result/7d/304/"
 
 load_file_train = "../result/7d/301/"
 load_file_train = None
 
-save_file = "../result/7d/303/"
+save_file = "../result/7d/304/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
-# show_mode = "no_show"
+show_mode = "no_show"
 
 success_ratio_test = False
 # success_ratio_test = True

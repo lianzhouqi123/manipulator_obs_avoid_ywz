@@ -129,7 +129,7 @@ class Env(SingleArm7dObsAvoid):
             dis_min_t = 0.05
         else:
             dis_min_t = 0.02
-        R_Arrive = 8
+        R_Arrive = 10
         c_T, c_T2, c_T3 = 3, 0, -3
 
         # 算每个follower的目标位置
@@ -155,11 +155,11 @@ class Env(SingleArm7dObsAvoid):
         return R_T, flag_arrive, dis_t
 
     def get_reward_robot_obs(self):
-        delta_o1, delta_o2, delta_o3 = 0.05, 0.15, 0.1
-        c_O = 1 / 2
+        delta_o1, delta_o2, delta_o3 = 0.1, 0.3, 0.1
+        c_O = 1 / 3
 
         # 障碍奖励
-        dis_obstacle = np.min(self.target_dis, keepdims=True)
+        dis_obstacle = np.min(self.obs_dis, keepdims=True)
         R_obstacle = np.zeros([1])
 
         # dis_obstacle < delta_o1

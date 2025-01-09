@@ -32,7 +32,7 @@ success_ratio_test = False
 
 # 测试选项
 deterministic_test = False
-deterministic_test = True
+# deterministic_test = True
 done_stop = True
 done_sleep = True
 cnt_done = False

@@ -4,17 +4,18 @@ import numpy as np
 
 
 class Buffer_gan:
-    def __init__(self, max_len):
-        self.data, self.label = np.array([]), np.array([])
-        self.max_len = max_len
+    def __init__(self, max_len, data_size):
+        self.data, self.label = np.array([]).reshape([-1, data_size]), np.array([]).reshape([-1, 1])
+        self.max_len = int(max_len)
 
     def insert(self, buffer_all):
         # data: [len, dis_inputs_size]
         # label: [len, 1]
         for ii in range(len(buffer_all)):
             buffer = buffer_all[ii]
-            self.data = np.concatenate(buffer["data"], axis=0)
-            self.label = np.concatenate(buffer["label"], axis=0)
+            if len(buffer["data"]) > 0:
+                self.data = np.vstack((self.data, buffer["data"]))
+                self.label = np.vstack((self.label, buffer["label"]))
 
         if self.data.shape[0] > self.max_len:
             self.data = self.data[-self.max_len:]
@@ -32,3 +33,7 @@ class Buffer_gan:
     @property
     def data_num(self):
         return self.data.shape[0]
+
+    @property
+    def real_data_num(self):
+        return np.sum(self.label.reshape([-1]))

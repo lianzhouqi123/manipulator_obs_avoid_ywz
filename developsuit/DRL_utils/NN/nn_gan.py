@@ -1,6 +1,11 @@
 import torch.nn as nn
 
 
+def orthogonal_init(layer, gain=1.0):
+    nn.init.orthogonal_(layer.weight, gain=gain)
+    nn.init.constant_(layer.bias, 0)
+
+
 class Generator(nn.Module):
     def __init__(self, input_size, output_size, device):
         super(Generator, self).__init__()
@@ -20,6 +25,11 @@ class Generator(nn.Module):
 
         self.out = nn.Linear(128, output_size)
         self.act4 = nn.Tanh()
+
+        orthogonal_init(self.fc1, gain=1.0)
+        orthogonal_init(self.fc2, gain=1.0)
+        orthogonal_init(self.fc3, gain=1.0)
+        orthogonal_init(self.out, gain=0.01)
 
         self.to(self.device)
 
@@ -43,6 +53,10 @@ class Discriminator(nn.Module):
         self.fc2 = nn.Linear(128, 64)
         self.act2 = nn.LeakyReLU(0.2)
         self.fc3 = nn.Linear(64, 1)
+
+        orthogonal_init(self.fc1, gain=1.0)
+        orthogonal_init(self.fc2, gain=1.0)
+        orthogonal_init(self.fc3, gain=1.0)
 
         self.to(self.device)
 

@@ -59,7 +59,7 @@ class Env(SingleArm7dObsAvoid):
         target_ref = self.target_end - np.array([0., 0., 0.333 + 0.4])
         thetaz = m.atan2(target_ref[1], target_ref[0])
         thetay = m.atan2(target_ref[2], (target_ref[0]**2 + target_ref[1]**2)**0.5)
-        self.target_end_mat = roty(- thetay - m.pi / 2) @ rotz(m.pi - thetaz)
+        self.target_end_mat = roty(thetay - m.pi / 2) @ rotz(m.pi - thetaz)
 
         self.physics.bind(self.mocap_t).mocap_pos[:] = (
             np.array([self.target_end[0], self.target_end[1], self.target_end[2]]))
@@ -126,7 +126,7 @@ class Env(SingleArm7dObsAvoid):
 
         if np.logical_and(flag_arrive_t, flag_arrive_p).all():
             flag_arrive = True
-            R_arrive = 8
+            R_arrive = 10
         else:
             flag_arrive = False
             R_arrive = 0
@@ -150,7 +150,7 @@ class Env(SingleArm7dObsAvoid):
             dis_min_t = 0.05
         else:
             dis_min_t = 0.02
-        R_Arrive = 1
+        R_Arrive = 0
         c_T, c_T2, c_T3 = 3, 0, -2
 
         # 算每个follower的目标位置
@@ -167,7 +167,7 @@ class Env(SingleArm7dObsAvoid):
         R_T[logic2] = -c_T * dis_t[logic2] ** 2 / 2 + c_T3
 
         # dis_t < dis_min_t
-        R_T[dis_t < dis_min_t] = R_Arrive
+        # R_T[dis_t < dis_min_t] = R_Arrive
 
         flag_arrive = np.array([False])
         # dis_t < dis_min_t
@@ -177,11 +177,11 @@ class Env(SingleArm7dObsAvoid):
 
     def get_reward_pose(self, test=False):
         if test:
-            dis_min_t_pose = 20 / 180
-        else:
             dis_min_t_pose = 10 / 180
-        R_Arrive = 1
-        c_T, c_T2, c_T3 = 10, 0, -2
+        else:
+            dis_min_t_pose = 2.5 / 180
+        R_Arrive = 0
+        c_T, c_T2, c_T3 = 3, 0, -1
 
         # 算每个follower的目标位置
         cos_dis_pose = (np.trace(self.target_end_mat.T @ self.arm_xmat) - 1) / 2
@@ -201,7 +201,7 @@ class Env(SingleArm7dObsAvoid):
         R_T[logic2] = -c_T * dis_t_pose[logic2] ** 2 / 2 + c_T3
 
         # dis_t < dis_min_t
-        R_T[dis_t_pose < dis_min_t_pose] = R_Arrive
+        # R_T[dis_t_pose < dis_min_t_pose] = R_Arrive
 
         flag_arrive = np.array([False])
         # dis_t < dis_min_t
@@ -214,7 +214,7 @@ class Env(SingleArm7dObsAvoid):
         c_O = 1 / 3
 
         # 障碍奖励
-        dis_obstacle = np.min(self.target_dis, keepdims=True)
+        dis_obstacle = np.min(self.obs_dis, keepdims=True)
         R_obstacle = np.zeros([1])
 
         # dis_obstacle < delta_o1

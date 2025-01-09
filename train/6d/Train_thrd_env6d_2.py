@@ -3,28 +3,28 @@ import time
 from developsuit.DRL_utils.PPO.Policy import *
 from developsuit.DRL_utils.NN.nn1 import *
 from developsuit.DRL_utils.Buffer.buffer1 import Buffer
-from developsuit.DRL_utils.runner.runner_thrd.runner_thrd_env6d_1 import Runner_thrd_env6d_1 as Runner_use
-from developsuit.DRL_utils.runner.runner_thrd.runner_thrd_env6d_1 import run
-from developsuit.envs.env6d_1 import Env
+from developsuit.DRL_utils.runner.runner_thrd.runner_thrd_env6d_2 import Runner_thrd_env6d_2 as Runner_use
+from developsuit.DRL_utils.runner.runner_thrd.runner_thrd_env6d_2 import run
+from developsuit.envs.env6d_2 import Env
 from developsuit.utils.plot_utils import *
 from developsuit.utils.log_train import *
 from testfile.plot_reward_arm import plot_reward_arm
 
 # 注意修改runner中的env
 run_mode = "train"
-run_mode = "test"
+# run_mode = "test"
 # run_mode = "plot_track"
 
-load_file_test = "../result/6d/105/"
+load_file_test = "../../result/6d/201/"
 
 # load_file_train = "../result/6d/101/"
 load_file_train = None
 
-save_file = "../result/6d/105/"
+save_file = "../../result/6d/201/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
-# show_mode = "no_show"
+show_mode = "no_show"
 
 success_ratio_test = False
 # success_ratio_test = True
@@ -43,7 +43,7 @@ if success_ratio_test:
     cnt_done = True
     show_mode = "no_show"
 
-log_file_all = "../log/6d/"
+log_file_all = "../../log/6d/"
 ###########################################################
 actor_lr = 1e-3
 critic_lr = 3e-3
@@ -56,7 +56,7 @@ device = torch.device("cuda")
 ppo_epoch = 50
 data_chunk_length = 100
 threading = 10
-episodes = 5000
+episodes = 10000
 episode_length = 700
 
 env = Env(show_mode=show_mode)

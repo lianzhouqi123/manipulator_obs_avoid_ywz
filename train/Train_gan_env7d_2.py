@@ -12,6 +12,8 @@ from developsuit.DRL_utils.runner.runner_thrd_gan.runner_gan_env2 import run
 from developsuit.envs.env7d_gan_2 import Env
 from developsuit.utils.plot_utils import *
 from developsuit.utils.log_train import *
+from testfile.plot_dis_loss import plot_dis_loss
+from testfile.plot_gen_loss import plot_gen_loss
 from testfile.plot_track import run_save_track
 from testfile.plot_reward_arm import plot_reward_arm
 
@@ -20,12 +22,12 @@ run_mode = "train"
 # run_mode = "test"
 # run_mode = "plot_track"
 
-load_file_test = "../result/7d/302/"
+load_file_test = "../result/gan/401/"
 
 load_file_train = "../result/7d/301/"
-# load_file_train = None
+load_file_train = None
 
-save_file = "../result/7d/302/"
+save_file = "../result/gan/401/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
@@ -41,6 +43,8 @@ done_stop = True
 done_sleep = True
 cnt_done = False
 if_filter = True
+gen_activate = False
+gen_activate = True
 
 if success_ratio_test:
     done_stop = True
@@ -48,7 +52,7 @@ if success_ratio_test:
     cnt_done = True
     show_mode = "no_show"
 
-log_file_all = "../log/7d/"
+log_file_all = "../log/gan/"
 ###########################################################
 actor_lr = 1e-4
 critic_lr = 3e-4
@@ -59,19 +63,19 @@ gae_lambda = 0.98
 device = torch.device("cuda")
 
 lr_gan = 2e-4
-gan_epoch = 20
-batch_size_gan = 32
-n_critic_gan = 3
-gan_low_rate = 0.1
-gan_high_rate = 0.9
-gan_buffer_size = 1e4
-pre_train_epoch = 100
-start_train_num = 1000
+gan_epoch = 80
+batch_size_gan = 256
+n_critic_gan = 1
+gan_low_rate = 0.2
+gan_high_rate = 0.8
+gan_buffer_size = 1e5
+pre_train_epoch = 80
+start_train_num = 10000
 
 ppo_epoch = 80
-data_chunk_length = 100
+data_chunk_length = 80
 threading = 10
-episodes = 12000
+episodes = 15000
 episode_length = 800
 
 env = Env(show_mode=show_mode)
@@ -105,7 +109,7 @@ if run_mode == "train":
     gan = wgan_gp(gen, dis, lr_gan, n_critic_gan, gan_epoch, batch_size_gan, device)
     gen_create = (gen_input_size, env_create_info_size, gan_low_rate, gan_high_rate)
 
-    buffer_gan = Buffer_gan(gan_buffer_size)
+    buffer_gan = Buffer_gan(gan_buffer_size, env_create_info_size)
 
     runner = Runner_use(buffer, buffer_gan, policy, gan, threading, reward_stop_n, gamma, gae_lambda, min_lr, device,
                         episodes, episode_length, policy_create, gen_create, pre_train_epoch, start_train_num)
@@ -118,15 +122,22 @@ if run_mode == "train":
     if not os.path.exists(save_file):
         os.mkdir(save_file)
 
-    (reward_list_robot, value_loss_list_robot, policy_loss_list_robot, train_info) = runner.run()
+    (reward_list, value_loss_list, policy_loss_list, gen_loss_list, dis_loss_list, train_info) = runner.run()
 
     ###########################################################
     # 存模型
 
     policy.save_net(save_file)
-    with open('{}/reward_pl_robot.csv'.format(save_file), 'w', newline='') as f:
+    gan.save_net(save_file)
+    with open('{}/reward_pl.csv'.format(save_file), 'w', newline='') as f:
         writer = csv.writer(f)
-        writer.writerow(reward_list_robot)
+        writer.writerow(reward_list)
+    with open('{}/gen_loss.csv'.format(save_file), 'w', newline='') as f:
+        writer = csv.writer(f)
+        writer.writerow(gen_loss_list)
+    with open('{}/dis_loss.csv'.format(save_file), 'w', newline='') as f:
+        writer = csv.writer(f)
+        writer.writerow(dis_loss_list)
 
     ##########################################################
     # 画图
@@ -134,7 +145,17 @@ if run_mode == "train":
     fig_name_all = []
 
     fig = plot_reward_arm(save_file, if_save=False, show_mode="no_show")
-    fig_name = "Rewards"
+    fig_name = "rewards"
+    fig_all.append(fig)
+    fig_name_all.append(fig_name)
+
+    fig = plot_gen_loss(save_file, if_save=False, show_mode="no_show")
+    fig_name = "gen_loss"
+    fig_all.append(fig)
+    fig_name_all.append(fig_name)
+
+    fig = plot_dis_loss(save_file, if_save=False, show_mode="no_show")
+    fig_name = "dis_loss"
     fig_all.append(fig)
     fig_name_all.append(fig_name)
 
@@ -165,12 +186,23 @@ if run_mode == "train":
 elif run_mode == "test":
     policy.load_net(load_file_test)
     policy.prep_rollout()
+    gen = Generator(gen_input_size, env_create_info_size, device)
+    gen.load_state_dict(torch.load(load_file_test + "gen.pth", map_location='cuda', weights_only=True))
+    gen.eval()
 
     reward_pl = [0] * episodes  # 记录每回合奖励总和
     dis_min_r_all = [0] * episodes
     success = 0
     for episode in range(episodes):
-        env.reset()
+        if gen_activate:
+            z = torch.randn([1, gen_input_size], dtype=torch.float32, device=device)
+            with torch.no_grad():
+                env_create_info = gen(z)
+                env_create_info = env_create_info.cpu().numpy()
+            env_create_info = env_create_info.reshape([-1])
+            env.reset(env_create_info)
+        else:
+            env.reset()
         reward_total = 0
         contact = False
         for step in range(episode_length):
