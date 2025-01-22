@@ -76,7 +76,8 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, gen_create, gen_
 
         i_save = 0
         while i_save < episode_length:
-            if i_train >= pre_train_epoch:
+            episino = np.random.rand()
+            if i_train >= pre_train_epoch and episino > 0.5:
                 z = torch.randn([1, gen_input_size], dtype=torch.float32, device=device)
                 with torch.no_grad():
                     env_create_info = gen(z)

@@ -13,19 +13,19 @@ from testfile.plot_reward_arm import plot_reward_arm
 
 # 注意修改runner中的env
 run_mode = "train"
-# run_mode = "test"
+run_mode = "test"
 # run_mode = "plot_track"
 
-load_file_test = "../result/7d/304/"
+load_file_test = "../result/7d/305/"
 
 load_file_train = "../result/7d/301/"
 load_file_train = None
 
-save_file = "../result/7d/304/"
+save_file = "../result/7d/305/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
-show_mode = "no_show"
+# show_mode = "no_show"
 
 success_ratio_test = False
 # success_ratio_test = True
@@ -99,7 +99,7 @@ if run_mode == "train":
     # 存模型
 
     policy.save_net(save_file)
-    with open('{}/reward_pl_robot.csv'.format(save_file), 'w', newline='') as f:
+    with open('{}/reward.csv'.format(save_file), 'w', newline='') as f:
         writer = csv.writer(f)
         writer.writerow(reward_list_robot)
 

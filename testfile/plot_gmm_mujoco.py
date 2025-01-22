@@ -1,0 +1,69 @@
+import time
+import numpy as np
+from developsuit.DRL_utils.GMM.gmm import GMM_model
+from developsuit.envs.env_gmm_2_1 import Env
+from developsuit.DRL_utils.GMM.gmm_condition import conditional_gmm, GaussianMixture
+from developsuit.DRL_utils.GMM.plot_gmm_obs_env import Env_gmm_plot
+
+my_color_map = np.array([
+    [1.0, 0.0, 0.0],  # 红色
+    [0.0, 1.0, 0.0],  # 绿色
+    [0.0, 0.0, 1.0],  # 蓝色
+    [1.0, 1.0, 0.0],  # 黄色
+    [1.0, 0.0, 1.0],  # 粉红色
+    [0.0, 1.0, 1.0],  # 青色
+    [0.5, 0.0, 0.0],  # 深红色
+    [0.0, 0.5, 0.0],  # 深绿色
+    [0.0, 0.0, 0.5],  # 深蓝色
+    [0.5, 0.5, 0.5]  # 灰色
+])
+
+
+def cal_gmm_obstacle(gmm, env, goal, obs_num):
+    assert goal.size == 3
+    goal = goal.reshape([1, 3])
+    goal_norm = env.goal_norm(goal)
+
+    # 计算每个goal对应的obs分布
+    cond_means, cond_covariances, cond_weights = conditional_gmm(gmm, goal_norm[0, :], np.arange(3))
+    n_components = len(cond_weights)
+    gmm_cond = GaussianMixture(n_components=n_components, covariance_type='full', random_state=0)
+
+    # 设置条件分布的参数
+    gmm_cond.means_ = np.array(cond_means)
+    gmm_cond.covariances_ = np.array(cond_covariances)
+    gmm_cond.weights_ = cond_weights
+
+    # 生成样本
+    obsinfo_norm, _ = gmm_cond.sample(obs_num)
+    obsinfo_norm = np.clip(obsinfo_norm, -1, 1)
+    obsinfo = env.obsinfo_from_norm(obsinfo_norm)
+    obspos = obsinfo[:, 0:3]
+    obssize = obsinfo[:, 3:4]
+
+    return obspos, obssize
+
+
+if __name__ == "__main__":
+    load_file1 = f"../result/gmm/602/"
+    env_plot = Env_gmm_plot(show_mode="show")
+
+    env1 = Env()
+    gmm1 = GMM_model()
+    gmm1.load_model(load_file=load_file1)
+    goal1 = np.array([[0.6, 0.0, 0.45],
+                      [0.66, 0.16, 0.55],
+                      [0.54, -0.16, 0.35], ])
+    obs_num1 = 200
+
+    for ii in range(goal1.shape[0]):
+        goal2 = goal1[ii]
+        obspos1, obssize1 = cal_gmm_obstacle(gmm1.gmm, env1, goal2, obs_num1)
+        color = my_color_map[ii]
+        env_plot.add_point(obspos1, np.array([0.008] * obs_num1), color, alpha=0.3)
+        env_plot.add_point(goal2, np.array([0.03]), color, alpha=1)
+
+    env_plot.physics_create()
+    env_plot.init_env()
+    env_plot.physics_step()
+    time.sleep(1000)

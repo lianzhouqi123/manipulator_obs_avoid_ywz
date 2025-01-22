@@ -8,7 +8,7 @@ def plot_reward_arm(load_file, if_save, show_mode, fix_axis=False):
     save_file = f"../fig/reward/"
 
     try:
-        df_l = pd.read_csv('{}/reward_pl.csv'.format(load_file), header=None)
+        df_l = pd.read_csv('{}/reward.csv'.format(load_file), header=None)
         robot_list = df_l.values.reshape(-1)
     except:
         robot_list = []
@@ -56,7 +56,7 @@ def plot_reward_arm(load_file, if_save, show_mode, fix_axis=False):
     return fig
 
 if __name__ == "__main__":
-    load_file1 = f"../result/1/101/"
+    load_file1 = f"../result/gan/402-lsgan/"
 
     if_save1 = True
     # if_save1 = False
@@ -64,4 +64,4 @@ if __name__ == "__main__":
     show_mode1 = "no_show"
     # show_mode1 = "show"
 
-    plot_reward_arm(load_file1, if_save1, show_mode1, fix_axis=True)
+    plot_reward_arm(load_file1, if_save1, show_mode1, fix_axis=False)

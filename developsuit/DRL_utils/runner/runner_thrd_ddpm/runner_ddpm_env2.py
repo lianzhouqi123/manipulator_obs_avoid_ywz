@@ -1,0 +1,441 @@
+import time as t
+import io
+from multiprocessing import Lock, Value, Array, Queue, Process, queues
+from datetime import datetime, timedelta
+from collections import deque
+from developsuit.DRL_utils.utils.MeadStd import *
+from developsuit.DRL_utils.PPO import *
+from developsuit.DRL_utils.NN.nn1 import *
+from developsuit.DRL_utils.DDPM import Diffusion_Model
+from developsuit.envs.env_ddpm_2 import Env
+
+lock = Lock()
+
+
+def _t2n(x):
+    return x.cpu().detach().numpy()
+
+
+def run(policy_create, policy_actor_queue, policy_critic_queue, dmodel_create, dmodel_queue,
+        kk, pre_train_epoch, all_step, all_episode, reward_epi0,
+        r_scal_para_queue, shared_array, buffer_queue, buffer_dmodel_queue, finish_flag, stop_flag, seed, seed_policy):
+    np.random.seed(seed)
+    # 创建策略
+    (obs_dim, act_dim, max_act, critic_obs_dim,
+     actor_lr, critic_lr, ppo_epoch, data_chunk_length) = policy_create
+    device = "cpu"
+
+    actor = Actor(obs_dim, act_dim, max_act, device)
+    critic = Critic(critic_obs_dim, device)
+    policy = PPO(actor, critic, actor_lr, critic_lr, ppo_epoch, data_chunk_length, device, seed=seed_policy)
+
+    # 创建gan
+    (env_create_info_size, dmodel_hidden_dim, time_embedding_dim, timesteps,
+     good_sample_low_rate, good_sample_high_rate) = dmodel_create
+
+    dmodel = Diffusion_Model(env_create_info_size, dmodel_hidden_dim, time_embedding_dim, timesteps, device)
+    dmodel.eval()
+
+    # 创建环境
+    env = Env(show_mode="no_show")
+
+    # 取数
+    (episode_length, gamma, gae_lambda, reward_stop_n, n, mean, S) = shared_array
+    episode_length = int(episode_length)
+    # 创建reward_scal
+    reward_scal = RewardScaling([1, 1, 1], gamma, reward_stop_n)
+    reward_scal.set(n, mean, S)
+
+    i_train = 0
+
+    while 1:
+        # 加载模型参数
+        para = io.BytesIO(policy_actor_queue.get())
+        para.seek(0)
+        policy.actor.load_state_dict(torch.load(para, map_location="cpu", weights_only=True))
+        para = io.BytesIO(policy_critic_queue.get())
+        para.seek(0)
+        policy.critic.load_state_dict(torch.load(para, map_location="cpu", weights_only=True))
+        para = io.BytesIO(dmodel_queue.get())
+        para.seek(0)
+        dmodel.load_state_dict(torch.load(para, map_location="cpu", weights_only=True))
+        # 重置环境
+        reward_scal.reset()
+        buffer = {"obs": np.zeros((episode_length, 1, 1, env.obs_dim_robot), dtype=np.float32),
+                  "critic_obs": np.zeros((episode_length, 1, 1, env.obs_dim_robot), dtype=np.float32),
+                  "actions": np.zeros((episode_length, 1, 1, env.action_dim_robot), dtype=np.float32),
+                  "action_log_probs": np.zeros((episode_length, 1, 1, env.action_dim_robot),
+                                               dtype=np.float32),
+                  "action_norms": np.zeros((episode_length, 1, 1, env.action_dim_robot), dtype=np.float32),
+                  "values": np.zeros((episode_length + 1, 1, 1, 1), dtype=np.float32),
+                  "rewards": np.zeros((episode_length, 1, 1, 1), dtype=np.float32),
+                  "returns": np.zeros((episode_length, 1, 1, 1), dtype=np.float32),
+                  "dones": np.zeros((episode_length, 1, 1, 1), dtype=np.float32)}
+
+        buffer_dmodel = {"data": [],
+                      "label": [],}
+
+        i_save = 0
+        while i_save < episode_length:
+            episino = np.random.rand()
+            if i_train >= pre_train_epoch and episino > 0.5:
+                env_create_info = dmodel.sampling(1, True).numpy().reshape([-1])
+                env.reset(env_create_info)
+            else:
+                env.reset()
+            with lock:
+                all_episode.value = all_episode.value + 1
+
+            reward_epi = 0
+            for i_step in range(episode_length):
+                # 取robot观测
+                obs = env.get_obs()
+                obs = np.expand_dims(np.expand_dims(obs, axis=0), axis=0)
+                buffer["obs"][i_step] = obs.copy()
+
+                # 计算robot动作
+                with torch.no_grad():
+                    policy.prep_rollout()
+                    actions, action_log_probs, action_norms = policy.get_actions(obs, deterministic=False)
+                    actions, action_log_probs, action_norms = \
+                        _t2n(actions), _t2n(action_log_probs), _t2n(action_norms)
+
+                # critic观测
+                buffer["critic_obs"][i_step] = obs.copy()
+                with torch.no_grad():
+                    policy.prep_rollout()
+                    values = _t2n(policy.get_values(obs))
+
+                # 运行环境，获得奖励，done
+                rewards, dones, _ = env.step(actions)
+                if i_step == episode_length - 1:
+                    epi_done = True
+                else:
+                    epi_done = False
+                dones = dones | epi_done
+                dones = np.array([dones]).reshape([1, 1, 1])
+
+                # 存数据
+                rewards = rewards.reshape([1, 1, 1])
+                rewards = reward_scal(rewards)
+                reward_epi += rewards[0, 0, 0]
+                if i_save < episode_length:
+                    buffer["actions"][i_save] = actions
+                    buffer["action_log_probs"][i_save] = action_log_probs
+                    buffer["action_norms"][i_save] = action_norms
+                    buffer["values"][i_save] = values
+                    buffer["rewards"][i_save] = rewards
+                    buffer["dones"][i_save] = dones
+                    i_save += 1
+
+                if env.env_info(good_sample_low_rate, good_sample_high_rate) is not None:
+                    data, label = env.env_info(good_sample_low_rate, good_sample_high_rate)
+                    if label[0] == 1:
+                        buffer_dmodel["data"].append(data)
+                        buffer_dmodel["label"].append(label)
+
+                with lock:
+                    all_step.value = all_step.value + 1
+
+                # if dones[0, 0, 0]:
+                #     break
+
+        # 计算return
+        # 计算T+1的value
+        obs_critic = np.expand_dims(np.expand_dims(env.get_obs(), axis=0), axis=0)
+        policy.prep_rollout()
+        buffer["values"][-1] = _t2n(policy.get_values(obs_critic))
+        # 计算 Q 值
+        gae = 0
+        for step in reversed(range(buffer["rewards"].shape[0])):
+            delta = buffer["rewards"][step] + gamma * buffer["values"][step + 1] * \
+                    (1 - buffer["dones"][step]) - buffer["values"][step]
+            if buffer["dones"][step, 0, 0, 0]:
+                gae = 0
+            gae = delta + gamma * gae_lambda * gae
+            buffer["returns"][step] = gae + buffer["values"][step]
+
+        buffer["values"] = buffer["values"][0:-1]
+
+        # 传到主线程
+        buffer_queue.put(buffer)
+        if len(buffer_dmodel["data"]) > 0:
+            buffer_dmodel["data"] = np.vstack(buffer_dmodel["data"])
+            buffer_dmodel["label"] = np.vstack(buffer_dmodel["label"])
+        else:
+            buffer_dmodel["data"] = np.array(buffer_dmodel["data"])
+            buffer_dmodel["label"] = np.array(buffer_dmodel["label"])
+        buffer_dmodel_queue.put(buffer_dmodel)
+
+        if kk == 0:
+            reward_epi0.value = reward_epi
+
+        i_train += 1
+
+        finish_flag[kk] = 1
+        while 1:
+            if finish_flag[kk] == 1:
+                t.sleep(0.1)
+            else:
+                break
+
+        if stop_flag[kk] == 1:
+            para = reward_scal.get_para()
+            r_scal_para_queue.put(para)
+            finish_flag[kk] = 2
+            # 清除queue多余的数据
+            while 1:
+                try:
+                    garbage = policy_actor_queue.get_nowait()
+                except queues.Empty:
+                    break
+            while 1:
+                try:
+                    garbage = policy_critic_queue.get_nowait()
+                except queues.Empty:
+                    break
+            # 等待数据被接收，接收到关闭指令再关闭
+            while 1:
+                if stop_flag[kk] == 2:
+                    break
+                else:
+                    t.sleep(0.1)
+            break
+
+
+class Runner_ddpm_env2:
+    def __init__(self, buffer, buffer_dmodel, policy, dmodel_train, threading, reward_stop_n,
+                 gamma, gae_lambda, min_lr, device,
+                 episodes, episode_length, policy_create, dmodel_create, pre_train_epoch, start_train_num):
+
+        self.device = device
+        self.buffer = buffer
+        self.buffer_dmodel = buffer_dmodel
+        self.policy = policy
+        self.dmodel_train = dmodel_train
+        self.threading = threading
+        self.gamma = gamma
+        self.gae_lambda = gae_lambda
+        self.min_lr = min_lr
+        self.reward_stop_n = reward_stop_n
+        self.dmodel_create = dmodel_create
+        self.pre_train_epoch = pre_train_epoch
+        self.start_train_num = start_train_num
+
+        self.episodes = episodes
+        self.episode_length = episode_length
+        self.policy_create = policy_create
+
+        self.time_save = deque()
+        self.reward_list = []
+        self.value_loss_all = []
+        self.policy_loss_all = []
+        self.dmodel_loss_all = []
+        self.all_step = Value("i", 0)
+        self.all_episode = Value("i", 0)
+        self.reward_epi0 = Value("d", 0.0)
+        self.r_scal_para = [0, 0, 0]
+
+    def run(self):
+        start_time = datetime.now()
+        start_time_sec = t.time()
+        self.time_save = deque(maxlen=50)
+
+        policy_actor_queue = Queue()
+        policy_critic_queue = Queue()
+        r_scal_para_queue = Queue()
+        buffer_queue = Queue()
+        buffer_dmodel_queue = Queue()
+        dmodel_queue = Queue()
+        threads = []
+        list_shared_arr = [self.episode_length, self.gamma, self.gae_lambda, self.reward_stop_n,
+                           self.r_scal_para[0], self.r_scal_para[1], self.r_scal_para[2]]
+        shared_array = Array('f', len(list_shared_arr))
+        for i in range(len(list_shared_arr)):
+            shared_array[i] = float(list_shared_arr[i])
+        finish_flag = Array('i', self.threading)
+        for kk in range(self.threading):
+            finish_flag[kk] = 0
+        stop_flag = Array('i', self.threading)
+        for kk in range(self.threading):
+            stop_flag[kk] = 0
+
+        # 获取policy的参数
+        param_stream_actor = io.BytesIO()
+        param_stream_actor.seek(0)
+        torch.save(self.policy.actor.state_dict(), param_stream_actor)
+        param_stream_actor.seek(0)
+        policy_para_actor = param_stream_actor.getvalue()
+        param_stream_critic = io.BytesIO()
+        param_stream_critic.seek(0)
+        torch.save(self.policy.critic.state_dict(), param_stream_critic)
+        param_stream_critic.seek(0)
+        policy_para_critic = param_stream_critic.getvalue()
+
+        # 获取dmodel参数
+        param_stream_dmodel = io.BytesIO()
+        param_stream_dmodel.seek(0)
+        torch.save(self.dmodel_train.model.state_dict(), param_stream_dmodel)
+        param_stream_dmodel.seek(0)
+        para_dmodel = param_stream_dmodel.getvalue()
+
+        # 创建子进程
+        for kk in range(self.threading):
+            seed = np.random.randint(0, 2 ** 32 - 1)
+            seed_policy = np.random.randint(0, 2 ** 32 - 1)
+            thread = Process(target=run,
+                             args=(self.policy_create, policy_actor_queue, policy_critic_queue,
+                                   self.dmodel_create, dmodel_queue,
+                                   kk, self.pre_train_epoch, self.all_step, self.all_episode, self.reward_epi0,
+                                   r_scal_para_queue, shared_array, buffer_queue, buffer_dmodel_queue,
+                                   finish_flag, stop_flag, seed, seed_policy))
+            threads.append(thread)
+            policy_actor_queue.put(policy_para_actor)
+            policy_critic_queue.put(policy_para_critic)
+            dmodel_queue.put(para_dmodel)
+
+            thread.start()
+
+        # 开始循环
+        for epi in range(self.episodes):
+            t_start = t.time()
+            self.policy.lr_decay(epi, self.episodes, self.min_lr)  # 更新更新率
+            # 等待子进程
+            while 1:
+                if not all([finish_flag[kk] == 1 for kk in range(self.threading)]):
+                    t.sleep(0.1)
+                else:
+                    break
+            # 取数据
+            buffer_all = []
+            buffer_dmodel_all = []
+            for kk in range(self.threading):
+                buffer = buffer_queue.get()
+                buffer_all.append(buffer)
+                buffer_dmodel = buffer_dmodel_queue.get()
+                buffer_dmodel_all.append(buffer_dmodel)
+
+            # 放入buffer
+            self.buffer.insert(buffer_all)
+            self.buffer_dmodel.insert(buffer_dmodel_all)
+            # 训练
+            self.policy.prep_training()
+            value_losses, policy_losses = self.policy.train(self.buffer, same_length=True)
+            self.policy.prep_rollout()
+            #训练gan
+            if self.buffer_dmodel.data_num > self.start_train_num:
+                losses = self.dmodel_train.train(self.buffer_dmodel)
+                self.dmodel_loss_all += losses
+            # 存数据
+            self.value_loss_all += value_losses
+            self.policy_loss_all += policy_losses
+            self.reward_list.append(self.reward_epi0.value)
+            reward_epi = self.reward_epi0.value
+            # 将参数传给子进程
+            param_stream_actor = io.BytesIO()
+            param_stream_actor.seek(0)
+            torch.save(self.policy.actor.state_dict(), param_stream_actor)
+            param_stream_actor.seek(0)
+            policy_para_actor = param_stream_actor.getvalue()
+            param_stream_critic = io.BytesIO()
+            param_stream_critic.seek(0)
+            torch.save(self.policy.critic.state_dict(), param_stream_critic)
+            param_stream_critic.seek(0)
+            policy_para_critic = param_stream_critic.getvalue()
+            param_stream_dmodel = io.BytesIO()
+            param_stream_dmodel.seek(0)
+            torch.save(self.dmodel_train.model.state_dict(), param_stream_dmodel)
+            param_stream_dmodel.seek(0)
+            para_dmodel = param_stream_dmodel.getvalue()
+            for _ in range(self.threading):
+                policy_actor_queue.put(policy_para_actor)
+                policy_critic_queue.put(policy_para_critic)
+                dmodel_queue.put(para_dmodel)
+            # 输出日志
+            dmodel_buffer_size = self.buffer_dmodel.data_num
+            dmodel_real_data_num = self.buffer_dmodel.real_data_num
+            self.log_epi(t_start, epi, reward_epi, dmodel_buffer_size, dmodel_real_data_num)
+            # 继续进程
+            with lock:
+                for kk in range(self.threading):
+                    if epi == self.episodes - 1:
+                        # 结束子进程
+                        stop_flag[kk] = 1
+                    finish_flag[kk] = 0
+
+        self.r_scal_para = r_scal_para_queue.get()
+        # 等待所有子进程发送信息完毕
+        while 1:
+            if not all([finish_flag[kk] == 2 for kk in range(self.threading)]):
+                t.sleep(0.1)
+            else:
+                break
+        while 1:
+            try:
+                garbage = buffer_queue.get_nowait()
+            except queues.Empty:
+                break
+        while 1:
+            try:
+                garbage = r_scal_para_queue.get_nowait()
+            except queues.Empty:
+                break
+        while 1:
+            try:
+                garbage = buffer_dmodel_queue.get_nowait()
+            except queues.Empty:
+                break
+        while 1:
+            try:
+                garbage = dmodel_queue.get_nowait()
+            except queues.Empty:
+                break
+        # 确保清除所有内存后，再关闭子进程
+        with lock:
+            for kk in range(self.threading):
+                stop_flag[kk] = 2
+        for kk in range(self.threading):
+            threads[kk].join()
+            threads[kk].close()
+
+        end_time = datetime.now()
+        end_time_sec = t.time()
+        t_all = end_time_sec - start_time_sec
+        hours = t_all // 3600
+        minutes = (t_all - 3600 * hours) // 60
+        seconds = (t_all - 3600 * hours - 60 * minutes) // 1
+
+        formatted_start_time = start_time.strftime("%Y-%m-%d %H:%M:%S")
+        formatted_end_time = end_time.strftime("%Y-%m-%d %H:%M:%S")
+
+        train_info = ""
+        train_info += "训练开始时间为：{}".format(formatted_start_time) + "\n"
+        train_info += "训练结束时间为：{}".format(formatted_end_time) + "\n"
+        train_info += "共训练{:d}个循环，共执行{:d}个步长，总训练时间为：{:.0f}h:{:.0f}m:{:.0f}s，平均单循环时间：{:.3f}s\n".format(
+            self.all_episode.value, self.all_step.value, hours, minutes, seconds, t_all / self.episodes
+        )
+
+        print(train_info)
+
+        return (self.reward_list, self.value_loss_all, self.policy_loss_all,
+                self.dmodel_loss_all, train_info)
+
+    def log_epi(self, t_start, episode, reward_epi, gan_buffer_size, gan_real_data_num):
+        episode = int(episode)
+        self.time_save.append(t_start)
+        episode = int(episode)
+        t_end = t.time()
+        t_epi = t_end - t_start
+        t_nepi = t_end - self.time_save[0]
+        t_left = t_nepi * (self.episodes - 1 - episode) / len(self.time_save)
+        t_h = t_left // 3600
+        t_m = (t_left - 3600 * t_h) // 60
+        t_s = (t_left - 3600 * t_h - 60 * t_m) // 1
+        predict_end_time = datetime.now() + timedelta(seconds=t_left)
+        formatted_predict_end_time = predict_end_time.strftime("%Y年%m月%d日 %H时%M分%S秒")
+        formatted_now_time = datetime.now().strftime("%Y年%m月%d日 %H时%M分%S秒")
+        if episode % 5 == 0:
+            print("Episode {}，奖励：{:.4f}，DDPM数据量：{:d}/{:d}，单步时间：{:.3f}s，预计剩余时间：{:.0f}h:{:.0f}m:{:.0f}s,"
+                  " 预计完成时间: {}, 当前时间: {}"
+                  .format(episode, reward_epi, int(gan_real_data_num), gan_buffer_size, t_epi, t_h, t_m, t_s,
+                          formatted_predict_end_time, formatted_now_time))

@@ -99,7 +99,7 @@ if run_mode == "train":
     # 存模型
 
     policy.save_net(save_file)
-    with open('{}/reward_pl_robot.csv'.format(save_file), 'w', newline='') as f:
+    with open('{}/reward.csv'.format(save_file), 'w', newline='') as f:
         writer = csv.writer(f)
         writer.writerow(reward_list_robot)
 

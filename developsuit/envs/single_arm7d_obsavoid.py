@@ -87,7 +87,7 @@ class SingleArm7dObsAvoid:
     def init_env(self, obs_pos=None, obs_size=None):
         # 初始末端位置，距中心0.7的正三角形
         # arm_init = np.array([0., 0., 0., -10.0, 0., 0., 0.]) / 180 * m.pi
-        arm_init = np.array([0.0, -50.0, 0.0, -120.0, 0.0, 30.0, 0.0]) / 180 * m.pi
+        arm_init = np.array([0.0, -70.0, 0.0, -110.0, 0.0, 20.0, 0.0]) / 180 * m.pi
 
         # 更改障碍物尺寸
         if self.obstacle_have:
