@@ -3,8 +3,9 @@ from collections import deque
 
 
 class Buffer_gmm2:
-    def __init__(self, max_epi, data_size):
+    def __init__(self, max_epi, data_size, buffer_save_1epi_max=None):
         # 把一个回合的放在一起，一丢丢一个回合的
+        self.buffer_save_1epi_max = buffer_save_1epi_max
         self.max_epi = int(max_epi)
         self.data_size = data_size
         self.data_all, self.label_all = deque(maxlen=self.max_epi), deque(maxlen=self.max_epi)
@@ -20,8 +21,16 @@ class Buffer_gmm2:
             buffer = buffer_all[ii]
             if len(buffer["data"]) > 0:
                 assert buffer["data"].shape[0] == buffer["label"].shape[0]
-                data = np.vstack((data, buffer["data"]))
-                label = np.vstack((label, buffer["label"]))
+                data_ii = buffer["data"]
+                label_ii = buffer["label"]
+                if self.buffer_save_1epi_max is not None:
+                    if data_ii.shape[0] > self.buffer_save_1epi_max:
+                        row_indices = np.random.choice(data_ii.shape[0], size=self.buffer_save_1epi_max, replace=False)
+                        data_ii = data_ii[row_indices]
+                        label_ii = label_ii [row_indices]
+
+                data = np.vstack((data, data_ii))
+                label = np.vstack((label, label_ii))
 
         self.data_all.append(data)
         self.label_all.append(label)

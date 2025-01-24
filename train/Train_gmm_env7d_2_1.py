@@ -13,21 +13,22 @@ from developsuit.utils.plot_utils import *
 from developsuit.utils.log_train import *
 from testfile.plot_reward_arm import plot_reward_arm
 
+# 下一个试随机目标，自动拟合障碍物
 # 注意修改runner中的env
 run_mode = "train"
-# run_mode = "test"
+run_mode = "test"
 # run_mode = "plot_track"
 
-load_file_test = "../result/gmm/603/"
+load_file_test = "../result/gmm/604/"
 
 load_file_train = "../result/gmm/602/"
 load_file_train = None
 
-save_file = "../result/gmm/603/"
+save_file = "../result/gmm/604/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
-show_mode = "no_show"
+# show_mode = "no_show"
 
 success_ratio_test = False
 # success_ratio_test = True
@@ -58,21 +59,22 @@ gamma = 0.98
 gae_lambda = 0.98
 device = torch.device("cuda")
 
-gmm_buffer_epi_size = 20
+gmm_buffer_epi_size = 50
+buffer_save_1epi_max = 80
 good_sample_low_rate_start = 0.4
-good_sample_low_rate_end = 0.1
+good_sample_low_rate_end = 0.0
 good_sample_high_rate_start = 0.9
-good_sample_high_rate_end = 0.7
+good_sample_high_rate_end = 0.6
 pre_train_epoch = 50
-explore_rate = 0.5
+explore_rate = 0.4
 change_n_components = 100000
 n_fit_gmm = 10
-n_components_range = range(10, 31)
+n_components_range = range(50, 51)
 
 ppo_epoch = 80
 data_chunk_length = 80
 threading = 10
-episodes = 8000
+episodes = 12000
 episode_length = 800
 
 env = Env(show_mode=show_mode)
@@ -86,7 +88,7 @@ param_train = {"threading": threading, "episodes": episodes, "episode_length": e
                "good_sample_low_rate_end": good_sample_low_rate_end,
                "good_sample_high_rate_start": good_sample_high_rate_start,
                "good_sample_high_rate_end": good_sample_high_rate_end,
-               "pre_train_epoch": pre_train_epoch,
+               "pre_train_epoch": pre_train_epoch, "buffer_save_1epi_max": buffer_save_1epi_max,
                }
 
 ohter_func = [run]
@@ -108,7 +110,7 @@ if run_mode == "train":
     buffer = Buffer()
 
     gmm_model = GMM_model()
-    buffer_gmm = Buffer_gmm2(gmm_buffer_epi_size, env_create_info_size)
+    buffer_gmm = Buffer_gmm2(gmm_buffer_epi_size, env_create_info_size, buffer_save_1epi_max)
 
     runner = Runner_use(buffer, buffer_gmm, policy, gmm_model, threading, reward_stop_n, gamma, gae_lambda, min_lr,
                         device, change_n_components, n_components_range, n_fit_gmm, explore_rate,

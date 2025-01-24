@@ -23,6 +23,7 @@ class Env_gmm_plot:
         self._arena.attach(self.arm.mjcf_model, quat=mat2quat(rotz(0)))
 
         self.points = []
+        self.spaces = []
 
         (self.contact, self._viewer, self._timestep, self.physics, self._step_start) \
             = None, None, None, None, None
@@ -75,6 +76,25 @@ class Env_gmm_plot:
     def detach_point(self):
         for ii in range(len(self.points)):
             self.points[ii].body.mjcf_model.detach()
+
+    def add_space(self, space, color, alpha):
+        space = space.reshape([3, 2])
+        pos = np.mean(space, axis=1)
+        size = space[:, 1] - pos
+        color = color.reshape([3])
+
+        space = self._arena.mjcf_model.worldbody.add("body", mocap=True)
+        space.add(
+            "geom",
+            type="box",
+            size=[size[0], size[1], size[2]],
+            rgba=[color[0], color[1], color[2], alpha],
+            conaffinity=0,
+            contype=0,
+            pos=[pos[0], pos[1], pos[2]],
+            quat=[1, 0, 0, 0],
+        )
+        self.spaces.append(space)
 
     # 初始化环境
     def init_env(self):

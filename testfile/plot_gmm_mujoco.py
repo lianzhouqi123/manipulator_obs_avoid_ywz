@@ -45,7 +45,7 @@ def cal_gmm_obstacle(gmm, env, goal, obs_num):
 
 
 if __name__ == "__main__":
-    load_file1 = f"../result/gmm/602/"
+    load_file1 = f"../result/gmm/604/"
     env_plot = Env_gmm_plot(show_mode="show")
 
     env1 = Env()
