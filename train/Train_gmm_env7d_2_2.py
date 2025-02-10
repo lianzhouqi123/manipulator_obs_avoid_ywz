@@ -1,5 +1,4 @@
 import csv
-import inspect
 import time
 from developsuit.DRL_utils.PPO.Policy import *
 from developsuit.DRL_utils.NN.nn1 import *
@@ -9,22 +8,22 @@ from developsuit.DRL_utils.Buffer.buffer_gmm3 import Buffer_gmm3
 from developsuit.DRL_utils.runner.runner_thrd_gmm.runner_gmm_env2_2 import Runner_gmm_env2_2 as Runner_use
 from developsuit.DRL_utils.runner.runner_thrd_gmm.runner_gmm_env2_2 import run
 from developsuit.envs.env_gmm_2_1 import Env
-from developsuit.utils.plot_utils import *
 from developsuit.utils.log_train import *
+from developsuit.utils.utils import *
 from testfile.plot_reward_arm import plot_reward_arm
 
 # 换了buffer3 选择性遗忘
 # 注意修改runner中的env
 run_mode = "train"
 # run_mode = "test"
-# run_mode = "plot_track"
+# run_mode = "test_difficult_stage"
 
-load_file_test = "../result/gmm/605/"
+load_file_test = "../result/gmm/608/"
 
 load_file_train = "../result/gmm/602/"
 load_file_train = None
 
-save_file = "../result/gmm/605/"
+save_file = "../result/gmm/608/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
@@ -40,8 +39,10 @@ done_stop = True
 done_sleep = True
 cnt_done = False
 if_filter = True
-gmm_activate = False
-# gmm_activate = True
+
+env_reset_state = "random"
+env_reset_state = "gmm"
+env_reset_state = "difficult_stage"
 
 if success_ratio_test:
     done_stop = True
@@ -64,11 +65,12 @@ buffer_save_1epi_max = 80
 good_sample_low_rate_start = 0.7
 good_sample_low_rate_end = 0.0
 good_sample_high_rate_start = 1.0
-good_sample_high_rate_end = 0.2
+good_sample_high_rate_end = 0.0
 pre_train_epoch = 50
 explore_rate = 0.5
 half_DR = 0.4
-half_timestep = 50
+half_timestep = 150
+decay_rate = 0.75
 change_n_components = 100000
 n_fit_gmm = 10
 n_components_range = range(50, 51)
@@ -76,8 +78,8 @@ n_components_range = range(50, 51)
 ppo_epoch = 80
 data_chunk_length = 80
 threading = 10
-episodes = 12000
-episode_length = 800
+episodes = 15000
+episode_length = 600
 
 env = Env(show_mode=show_mode)
 
@@ -89,7 +91,7 @@ param_train = {"threading": threading, "episodes": episodes, "episode_length": e
                "good_sample_low_rate_start": good_sample_low_rate_start,
                "good_sample_low_rate_end": good_sample_low_rate_end,
                "good_sample_high_rate_start": good_sample_high_rate_start, "half_DR": half_DR,
-               "half_timestep": half_timestep,
+               "half_timestep": half_timestep, "decay_rate": decay_rate,
                "pre_train_epoch": pre_train_epoch, "buffer_save_1epi_max": buffer_save_1epi_max,
                }
 
@@ -112,7 +114,8 @@ if run_mode == "train":
     buffer = Buffer()
 
     gmm_model = GMM_model()
-    buffer_gmm = Buffer_gmm3(gmm_buffer_epi_size, env_create_info_size, half_DR, half_timestep, buffer_save_1epi_max)
+    buffer_gmm = Buffer_gmm3(gmm_buffer_epi_size, env_create_info_size, half_DR, half_timestep, decay_rate,
+                             buffer_save_1epi_max)
 
     runner = Runner_use(buffer, buffer_gmm, policy, gmm_model, threading, reward_stop_n, gamma, gae_lambda, min_lr,
                         device, change_n_components, n_components_range, n_fit_gmm, explore_rate,
@@ -175,13 +178,28 @@ elif run_mode == "test":
     policy.prep_rollout()
     gmm_model = GMM_model()
     gmm_model.load_model(load_file=load_file_test)
+    env.reset()
+    xpos_start = env.arm_xpos.copy()
 
     reward_pl = [0] * episodes  # 记录每回合奖励总和
     dis_min_r_all = [0] * episodes
     success = 0
     for episode in range(episodes):
-        if gmm_activate:
+        if env_reset_state == "gmm":
             env_create_info = gmm_model.sample(1).reshape([-1])
+            env.reset(env_create_info)
+        elif env_reset_state == "difficult_stage":
+            goal_pos_norm = np.random.rand(3) * 2 - 1
+            goal_pos = env.goal_from_norm(goal_pos_norm)
+            cylinder_bottom_point = ((goal_pos - xpos_start) * 0.2 + xpos_start).reshape([-1])
+            cylinder_top_point = ((goal_pos - xpos_start) * 0.8 + xpos_start).reshape([-1])
+            r = 0.15
+            obs_pos = random_point_in_cylinder(cylinder_bottom_point, cylinder_top_point, r, num_points=1).reshape([-1])
+            obs_size = ((np.random.rand(1) * 2 - 1) * (env.rdm_size_range[0, 1] - env.rdm_size_range[0, 0]) + (
+                    env.rdm_size_range[0, 0] + env.rdm_size_range[0, 1])).reshape([-1]) / 2
+            obsinfo_norm = env.obsinfo_norm(np.hstack((obs_pos, obs_size))).reshape([-1])
+            obsinfo_norm = np.clip(obsinfo_norm, -1., 1.)
+            env_create_info = np.hstack((goal_pos_norm, obsinfo_norm)).reshape([-1])
             env.reset(env_create_info)
         else:
             env.reset()
@@ -231,10 +249,5 @@ elif run_mode == "test":
             episode, success / (episode + 1) * 100, reward_total, contact, good_env))
     print("成功率为：{:.2f}%".format(success / episodes * 100))
 
-elif run_mode == "plot_track":
-    env = Env(show_mode=show_mode)
-    policy.load_net(load_file_test)
-    policy.prep_rollout()
-
-    # run_save_track(env, policy, policy_g, episode_length_g, n_global_get_act_g, deterministic_test,
-    #                cnt_done, done_stop, done_sleep, if_filter=if_filter, save_file=save_file_trackfig)
+elif run_mode == "test_difficult_stage":
+    pass

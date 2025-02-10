@@ -1,5 +1,4 @@
 import csv
-import inspect
 import time
 from developsuit.DRL_utils.PPO.Policy import *
 from developsuit.DRL_utils.NN.nn1 import *
@@ -9,8 +8,8 @@ from developsuit.DRL_utils.Buffer.buffer_gmm2 import Buffer_gmm2
 from developsuit.DRL_utils.runner.runner_thrd_gmm.runner_gmm_env2_1 import Runner_gmm_env2_1 as Runner_use
 from developsuit.DRL_utils.runner.runner_thrd_gmm.runner_gmm_env2_1 import run
 from developsuit.envs.env_gmm_2_1 import Env
-from developsuit.utils.plot_utils import *
 from developsuit.utils.log_train import *
+from developsuit.utils.utils import *
 from testfile.plot_reward_arm import plot_reward_arm
 
 # 下一个试随机目标，自动拟合障碍物
@@ -19,7 +18,7 @@ run_mode = "train"
 run_mode = "test"
 # run_mode = "plot_track"
 
-load_file_test = "../result/gmm/604/"
+load_file_test = "../result/gmm/606/"
 
 load_file_train = "../result/gmm/602/"
 load_file_train = None
@@ -40,8 +39,10 @@ done_stop = True
 done_sleep = True
 cnt_done = False
 if_filter = True
-gmm_activate = False
-# gmm_activate = True
+
+env_reset_state = "random"
+env_reset_state = "gmm"
+env_reset_state = "difficult_stage"
 
 if success_ratio_test:
     done_stop = True
@@ -173,13 +174,28 @@ elif run_mode == "test":
     policy.prep_rollout()
     gmm_model = GMM_model()
     gmm_model.load_model(load_file=load_file_test)
+    env.reset()
+    xpos_start = env.arm_xpos.copy()
 
     reward_pl = [0] * episodes  # 记录每回合奖励总和
     dis_min_r_all = [0] * episodes
     success = 0
     for episode in range(episodes):
-        if gmm_activate:
+        if env_reset_state == "gmm":
             env_create_info = gmm_model.sample(1).reshape([-1])
+            env.reset(env_create_info)
+        elif env_reset_state == "difficult_stage":
+            goal_pos_norm = np.random.rand(3) * 2 - 1
+            goal_pos = env.goal_from_norm(goal_pos_norm)
+            cylinder_bottom_point = ((goal_pos - xpos_start) * 0.2 + xpos_start).reshape([-1])
+            cylinder_top_point = ((goal_pos - xpos_start) * 0.8 + xpos_start).reshape([-1])
+            r = 0.15
+            obs_pos = random_point_in_cylinder(cylinder_bottom_point, cylinder_top_point, r, num_points=1).reshape([-1])
+            obs_size = ((np.random.rand(1) * 2 - 1) * (env.rdm_size_range[0, 1] - env.rdm_size_range[0, 0]) + (
+                    env.rdm_size_range[0, 0] + env.rdm_size_range[0, 1])).reshape([-1]) / 2
+            obsinfo_norm = env.obsinfo_norm(np.hstack((obs_pos, obs_size))).reshape([-1])
+            obsinfo_norm = np.clip(obsinfo_norm, -1., 1.)
+            env_create_info = np.hstack((goal_pos_norm, obsinfo_norm)).reshape([-1])
             env.reset(env_create_info)
         else:
             env.reset()

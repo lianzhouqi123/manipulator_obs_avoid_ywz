@@ -45,15 +45,19 @@ def cal_gmm_obstacle(gmm, env, goal, obs_num):
 
 
 if __name__ == "__main__":
-    load_file1 = f"../result/gmm/604/"
+    load_file1 = f"../result/gmm/607/"
     env_plot = Env_gmm_plot(show_mode="show")
 
     env1 = Env()
     gmm1 = GMM_model()
     gmm1.load_model(load_file=load_file1)
-    goal1 = np.array([[0.6, 0.0, 0.45],
-                      [0.66, 0.16, 0.55],
-                      [0.54, -0.16, 0.35], ])
+    goal1 = np.array([
+        [0.6, 0.0, 0.45],
+        [0.66, 0.16, 0.55],
+        [0.54, -0.16, 0.35],
+        [0.52, 0.1, 0.5],
+        [0.6, -0.1, 0.4],
+    ])
     obs_num1 = 200
 
     for ii in range(goal1.shape[0]):

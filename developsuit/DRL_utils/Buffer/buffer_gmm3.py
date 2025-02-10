@@ -3,7 +3,7 @@ from collections import deque
 
 
 class Buffer_gmm3:
-    def __init__(self, max_epi, data_size, half_DR, half_timestep, buffer_save_1epi_max=None):
+    def __init__(self, max_epi, data_size, half_DR, half_timestep, decay_rate=0.5, buffer_save_1epi_max=None):
         # 把一个回合的放在一起，一丢丢一个回合的
         self.buffer_save_1epi_max = buffer_save_1epi_max
         self.max_epi = int(max_epi)
@@ -15,6 +15,7 @@ class Buffer_gmm3:
         self.buffer_time = 0
         self.half_DR = half_DR
         self.half_timestep = half_timestep
+        self.decay_rate = decay_rate  # t步后剩decay_rate这么多
 
     def insert(self, buffer_all):
         # data: [len, dis_inputs_size]
@@ -41,14 +42,14 @@ class Buffer_gmm3:
         # 半衰的形式 exp(-ln2/n*t) 保存的概率
         DR = self.difficult_rate.reshape([-1])
         DR_rate = np.ones([DR.shape[0]], dtype=np.float32)
-        DR_rate[DR > good_DR_rate_high + self.half_DR] = 0.0
-        DR_rate[DR < good_DR_rate_low - self.half_DR] = 0.0
+        # DR_rate[DR > good_DR_rate_high + self.half_DR] = 0.0
+        # DR_rate[DR < good_DR_rate_low - self.half_DR] = 0.0
         DR_rate[DR > good_DR_rate_high] = np.exp(
-            - np.abs(DR[DR > good_DR_rate_high] - good_DR_rate_high) / self.half_DR * np.log(2))
+            np.abs(DR[DR > good_DR_rate_high] - good_DR_rate_high) / self.half_DR * np.log(self.decay_rate))
         DR_rate[DR < good_DR_rate_low] = np.exp(
-            - np.abs(DR[DR < good_DR_rate_low] - good_DR_rate_low) / self.half_DR * np.log(2))
+            np.abs(DR[DR < good_DR_rate_low] - good_DR_rate_low) / self.half_DR * np.log(self.decay_rate))
         time_rate = np.exp(
-            - np.abs(self.data_timestep.reshape([-1]) - self.buffer_time) / self.half_timestep * np.log(2))
+            np.abs(self.data_timestep.reshape([-1]) - self.buffer_time) / self.half_timestep * np.log(self.decay_rate))
         save_rate = DR_rate * time_rate
         rdm_idx = np.random.rand(save_rate.shape[0])
         save_idx = rdm_idx < save_rate

@@ -486,3 +486,6 @@ class Runner_gmm_env2_2:
                                      / self.episodes * (epi - self.episodes) + self.good_sample_low_rate_end)
         self.good_sample_high_rate = ((self.good_sample_high_rate_end - self.good_sample_high_rate_start)
                                      / self.episodes * (epi - self.episodes) + self.good_sample_high_rate_end)
+
+        if self.good_sample_high_rate < 0.2:
+            self.good_sample_high_rate = 0.2
