@@ -21,7 +21,7 @@ run_mode = "train"
 load_file_test = "../result/gmm/609/"
 
 load_file_train = "../result/gmm/609/"
-# load_file_train = None
+load_file_train = None
 
 save_file = "../result/gmm/609/"
 save_file_trackfig = "../fig/aaa/"
@@ -77,7 +77,7 @@ n_components_range = range(40, 41)
 
 ppo_epoch = 80
 data_chunk_length = 80
-threading = 1
+threading = 10
 episodes = 12000
 episode_length = 700
 
@@ -127,7 +127,6 @@ if run_mode == "train":
     if load_file_train is not None:
         policy.load_net(load_file_train)
         gmm_model.load_model(load_file=load_file_test)
-        # train_dmodel.load_net(load_file_train)
 
     if not os.path.exists(save_file):
         os.mkdir(save_file)
