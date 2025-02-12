@@ -3,19 +3,26 @@ from collections import deque
 
 
 class Buffer_gmm3:
-    def __init__(self, max_epi, data_size, half_DR, half_timestep, decay_rate=0.5, buffer_save_1epi_max=None):
+    def __init__(self, data_size, half_DR, half_timestep, decay_halftime_DR, decay_rate_time=0.5,
+                 buffer_save_1epi_max=None):
         # 把一个回合的放在一起，一丢丢一个回合的
         self.buffer_save_1epi_max = buffer_save_1epi_max
-        self.max_epi = int(max_epi)
         self.data_size = data_size
         self.data = np.array([]).reshape([-1, self.data_size])
         self.difficult_rate = np.array([]).reshape([-1, 1])
         self.data_timestep = np.array([]).reshape([-1, 1])
 
-        self.buffer_time = 0
+        # 难度衰变概率
         self.half_DR = half_DR
-        self.half_timestep = half_timestep
-        self.decay_rate = decay_rate  # t步后剩decay_rate这么多
+        self.decay_halftime_DR = decay_halftime_DR  # half_DR处的半衰期
+        self.decay_rate_DR = 0.5 ** (1 / self.decay_halftime_DR)  # half_DR处的每一步存活概率
+        self.a_DR = (1 - self.decay_rate_DR) / self.half_DR ** 2
+
+        # 时间衰变概率
+        self.buffer_time = 0
+        self.half_timestep = int(half_timestep)
+        self.decay_rate_time = decay_rate_time  # t步后剩decay_rate这么多
+        self.decay_rate_time_step = self.decay_rate_time ** (1 / self.half_timestep)
 
     def insert(self, buffer_all):
         # data: [len, dis_inputs_size]
@@ -44,13 +51,16 @@ class Buffer_gmm3:
         DR_rate = np.ones([DR.shape[0]], dtype=np.float32)
         # DR_rate[DR > good_DR_rate_high + self.half_DR] = 0.0
         # DR_rate[DR < good_DR_rate_low - self.half_DR] = 0.0
-        DR_rate[DR > good_DR_rate_high] = np.exp(
-            np.abs(DR[DR > good_DR_rate_high] - good_DR_rate_high) / self.half_DR * np.log(self.decay_rate))
-        DR_rate[DR < good_DR_rate_low] = np.exp(
-            np.abs(DR[DR < good_DR_rate_low] - good_DR_rate_low) / self.half_DR * np.log(self.decay_rate))
-        time_rate = np.exp(
-            np.abs(self.data_timestep.reshape([-1]) - self.buffer_time) / self.half_timestep * np.log(self.decay_rate))
-        save_rate = DR_rate * time_rate
+        # DR_rate[DR > good_DR_rate_high] = np.exp(
+        #     np.abs(DR[DR > good_DR_rate_high] - good_DR_rate_high) / self.half_DR * np.log(self.decay_rate))
+        # DR_rate[DR < good_DR_rate_low] = np.exp(
+        #     np.abs(DR[DR < good_DR_rate_low] - good_DR_rate_low) / self.half_DR * np.log(self.decay_rate))
+        # time_rate = np.exp(
+        #     np.abs(self.data_timestep.reshape([-1]) - self.buffer_time) / self.half_timestep * np.log(self.decay_rate))
+
+        DR_rate[DR > good_DR_rate_high] = 1 - self.a_DR * (DR[DR > good_DR_rate_high] - good_DR_rate_high) ** 2
+        DR_rate[DR < good_DR_rate_low] = 1 - self.a_DR * (DR[DR < good_DR_rate_low] - good_DR_rate_low) ** 2
+        save_rate = DR_rate * self.decay_rate_time_step
         rdm_idx = np.random.rand(save_rate.shape[0])
         save_idx = rdm_idx < save_rate
 

@@ -161,7 +161,7 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
         good_point = 0
         bad_point = 0
         for jj in range(gae_all.shape[0]):
-            if gae_all[jj] > 0:
+            if gae_all[jj] > 0 or buffer["dones"][jj, 0, 0, 0]:
                 good_point += 1
             else:
                 bad_point += 1
@@ -380,15 +380,19 @@ class Runner_gmm_env2_2:
             policy_para_critic = param_stream_critic.getvalue()
 
             # 下一次循环的环境
-            episino = np.random.rand()
-            if epi >= self.pre_train_epoch and episino > self.explore_rate:
-                gmm_env = True
-                env_create_info = self.gmm_model.sample(self.threading)
+            episino = np.random.rand(self.threading)
+            if epi >= self.pre_train_epoch:
+                num_gmm = np.sum(episino > self.explore_rate)
+                gmm_envinfo = self.gmm_model.sample(num_gmm)
                 for ii in range(self.threading):
-                    env_info_queue.put(env_create_info[ii])
+                    if episino[ii] > self.explore_rate:
+                        env_create_info = gmm_envinfo[0]
+                        gmm_envinfo = gmm_envinfo[1:]
+                        env_info_queue.put(env_create_info)
+                    else:
+                        env_info_queue.put(None)
             else:
-                gmm_env = False
-                for _ in range(self.threading):
+                for ii in range(self.threading):
                     env_info_queue.put(None)
 
             for _ in range(self.threading):
@@ -487,5 +491,7 @@ class Runner_gmm_env2_2:
         self.good_sample_high_rate = ((self.good_sample_high_rate_end - self.good_sample_high_rate_start)
                                      / self.episodes * (epi - self.episodes) + self.good_sample_high_rate_end)
 
-        if self.good_sample_high_rate < 0.2:
-            self.good_sample_high_rate = 0.2
+        if self.good_sample_low_rate < 0.0:
+            self.good_sample_low_rate = 0.0
+        if self.good_sample_high_rate < 0.3:
+            self.good_sample_high_rate = 0.3

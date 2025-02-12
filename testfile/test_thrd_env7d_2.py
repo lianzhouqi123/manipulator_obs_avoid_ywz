@@ -5,10 +5,11 @@ import time
 from developsuit.DRL_utils.PPO.Policy import *
 from developsuit.DRL_utils.NN.nn1 import *
 from developsuit.envs.env_gmm_2_1 import Env as TestEnv
-from developsuit.utils.plot_utils import *
+from developsuit.DRL_utils.GMM.gmm import GMM_model
+from developsuit.utils.utils import *
 from developsuit.utils.log_train import *
 
-load_file_test = "../result/gmm/604/"
+load_file_test = "../result/gmm/608/"
 log_file_all = "../log/test_thrd_gmm/"
 show_mode = "no_show"
 
@@ -25,6 +26,10 @@ deterministic_test = True
 done_stop = True
 done_sleep = True
 cnt_done = False
+
+env_reset_state = "random"
+env_reset_state = "gmm"
+# env_reset_state = "difficult_stage"
 
 if success_ratio_test:
     cnt_done = True
@@ -56,10 +61,32 @@ def env_test(episodes, all_episode0, all_success0, k, seed0):
     policy.load_net(load_file_test)
     policy.prep_rollout()
 
+    gmm_model = GMM_model()
+    gmm_model.load_model(load_file=load_file_test)
+    env.reset()
+    xpos_start = env.arm_xpos.copy()
+
     for episode in range(episodes):
         t_start = time.time()
         time_save.append(t_start)
-        env.reset()
+        if env_reset_state == "gmm":
+            env_create_info = gmm_model.sample(1).reshape([-1])
+            env.reset(env_create_info)
+        elif env_reset_state == "difficult_stage":
+            goal_pos_norm = np.random.rand(3) * 2 - 1
+            goal_pos = env.goal_from_norm(goal_pos_norm)
+            cylinder_bottom_point = ((goal_pos - xpos_start) * 0.2 + xpos_start).reshape([-1])
+            cylinder_top_point = ((goal_pos - xpos_start) * 0.8 + xpos_start).reshape([-1])
+            r = 0.15
+            obs_pos = random_point_in_cylinder(cylinder_bottom_point, cylinder_top_point, r, num_points=1).reshape([-1])
+            obs_size = ((np.random.rand(1) * 2 - 1) * (env.rdm_size_range[0, 1] - env.rdm_size_range[0, 0]) + (
+                    env.rdm_size_range[0, 0] + env.rdm_size_range[0, 1])).reshape([-1]) / 2
+            obsinfo_norm = env.obsinfo_norm(np.hstack((obs_pos, obs_size))).reshape([-1])
+            obsinfo_norm = np.clip(obsinfo_norm, -1., 1.)
+            env_create_info = np.hstack((goal_pos_norm, obsinfo_norm)).reshape([-1])
+            env.reset(env_create_info)
+        else:
+            env.reset()
         step = 0
         for _ in range(episode_length):
             # 取robot观测
@@ -75,6 +102,7 @@ def env_test(episodes, all_episode0, all_success0, k, seed0):
             reward, done, terminate, contact = env.step(actions, test=True)
             if step == episode_length - 1:
                 done = True
+            step += 1
             if cnt_done and done_stop and contact:
                 success_epi = "Cnt =_=!"
                 if done_sleep:
@@ -114,7 +142,7 @@ def log_epi(episodes, episode, t_start, success_epi, success, all_episode0):
     formatted_predict_end_time = predict_end_time.strftime("%Y年%m月%d日 %H时%M分%S秒")
     formatted_now_time = datetime.now().strftime("%Y年%m月%d日 %H时%M分%S秒")
     if episode % 1 == 0:
-        print("当前回合数：{:d}，此回合{}，总成功率：{:.2f}%， "
+        print("当前回合数：{:d}，此回合{}，总成功率：{:.2f}%，"
               "单步时间：{:.3f}s，预计剩余时间：{:.0f}h:{:.0f}m:{:.0f}s,"
               " 预计完成时间: {}, 当前时间: {}"
               .format(all_episode0, success_epi, 100 * success / all_episode0,

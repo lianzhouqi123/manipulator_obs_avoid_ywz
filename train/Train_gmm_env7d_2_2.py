@@ -18,12 +18,12 @@ run_mode = "train"
 # run_mode = "test"
 # run_mode = "test_difficult_stage"
 
-load_file_test = "../result/gmm/608/"
+load_file_test = "../result/gmm/609/"
 
-load_file_train = "../result/gmm/602/"
-load_file_train = None
+load_file_train = "../result/gmm/609/"
+# load_file_train = None
 
-save_file = "../result/gmm/608/"
+save_file = "../result/gmm/609/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
@@ -35,14 +35,14 @@ success_ratio_test = False
 # 测试选项
 deterministic_test = False
 deterministic_test = True
-done_stop = True
+done_stop = False
 done_sleep = True
 cnt_done = False
 if_filter = True
 
 env_reset_state = "random"
-env_reset_state = "gmm"
-env_reset_state = "difficult_stage"
+# env_reset_state = "gmm"
+# env_reset_state = "difficult_stage"
 
 if success_ratio_test:
     done_stop = True
@@ -60,42 +60,42 @@ gamma = 0.98
 gae_lambda = 0.98
 device = torch.device("cuda")
 
-gmm_buffer_epi_size = 50
 buffer_save_1epi_max = 80
 good_sample_low_rate_start = 0.7
-good_sample_low_rate_end = 0.0
+good_sample_low_rate_end = -0.5
 good_sample_high_rate_start = 1.0
-good_sample_high_rate_end = 0.0
+good_sample_high_rate_end = -0.3
 pre_train_epoch = 50
 explore_rate = 0.5
-half_DR = 0.4
-half_timestep = 150
-decay_rate = 0.75
+half_timestep = 50  # 回合数半衰期
+decay_rate_time = 0.5  # 半衰期时剩的量
+half_DR = 0.4  # 难度值半衰点
+decay_halftime_DR = 10  # 半衰点半衰时长
 change_n_components = 100000
 n_fit_gmm = 10
-n_components_range = range(50, 51)
+n_components_range = range(40, 41)
 
 ppo_epoch = 80
 data_chunk_length = 80
-threading = 10
-episodes = 15000
-episode_length = 600
+threading = 1
+episodes = 12000
+episode_length = 700
 
 env = Env(show_mode=show_mode)
 
 param_train = {"threading": threading, "episodes": episodes, "episode_length": episode_length,
                "actor_lr": actor_lr, "critic_lr": critic_lr, "min_lr": min_lr, "data_chunk_length": data_chunk_length,
                "gamma": gamma, "gae_lambda": gae_lambda, "ppo_epoch": ppo_epoch,
-               "gmm_buffer_epi_size": gmm_buffer_epi_size, "n_fit_gmm": n_fit_gmm, "explore_rate": explore_rate,
+               "n_fit_gmm": n_fit_gmm, "explore_rate": explore_rate,
                "change_n_components": change_n_components, "n_components_range": n_components_range,
                "good_sample_low_rate_start": good_sample_low_rate_start,
                "good_sample_low_rate_end": good_sample_low_rate_end,
                "good_sample_high_rate_start": good_sample_high_rate_start, "half_DR": half_DR,
-               "half_timestep": half_timestep, "decay_rate": decay_rate,
+               "half_timestep": half_timestep, "decay_rate_time": decay_rate_time, "decay_halftime_DR": decay_halftime_DR,
                "pre_train_epoch": pre_train_epoch, "buffer_save_1epi_max": buffer_save_1epi_max,
                }
 
-ohter_func = [run]
+other_func = [run]
 
 obs_dim = env.obs_dim_robot
 act_dim = env.action_dim_robot
@@ -114,8 +114,7 @@ if run_mode == "train":
     buffer = Buffer()
 
     gmm_model = GMM_model()
-    buffer_gmm = Buffer_gmm3(gmm_buffer_epi_size, env_create_info_size, half_DR, half_timestep, decay_rate,
-                             buffer_save_1epi_max)
+    buffer_gmm = Buffer_gmm3(env_create_info_size, half_DR, half_timestep, decay_halftime_DR, decay_rate_time, buffer_save_1epi_max)
 
     runner = Runner_use(buffer, buffer_gmm, policy, gmm_model, threading, reward_stop_n, gamma, gae_lambda, min_lr,
                         device, change_n_components, n_components_range, n_fit_gmm, explore_rate,
@@ -123,10 +122,11 @@ if run_mode == "train":
                         good_sample_high_rate_start, good_sample_high_rate_end,
                         episodes, episode_length, policy_create, pre_train_epoch)
 
-    text_func = log_func(env, runner, ohter_func)
+    text_func = log_func(env, runner, other_func)
 
     if load_file_train is not None:
         policy.load_net(load_file_train)
+        gmm_model.load_model(load_file=load_file_test)
         # train_dmodel.load_net(load_file_train)
 
     if not os.path.exists(save_file):
