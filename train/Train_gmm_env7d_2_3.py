@@ -38,10 +38,10 @@ deterministic_test = True
 done_stop = True
 done_sleep = True
 cnt_done = False
-if_filter = True
+cal_DR = True
 
 env_reset_state = "random"
-# env_reset_state = "gmm"
+env_reset_state = "gmm"
 # env_reset_state = "difficult_stage"
 
 if success_ratio_test:
@@ -183,7 +183,11 @@ elif run_mode == "test":
     reward_pl = [0] * episodes  # 记录每回合奖励总和
     dis_min_r_all = [0] * episodes
     success = 0
+    difficult_rate = None
     for episode in range(episodes):
+        if cal_DR:
+            rewards_all = []
+
         if env_reset_state == "gmm":
             env_create_info = gmm_model.sample(1).reshape([-1])
             env.reset(env_create_info)
@@ -218,6 +222,8 @@ elif run_mode == "test":
             # step
             reward, done, terminate, contact = env.step(actions, test=True)
             reward_total += reward.mean()
+            if cal_DR:
+                rewards_all.append(reward.reshape([]))
             if step == episode_length - 1:
                 done = True
             if cnt_done and done_stop and contact:
@@ -243,9 +249,22 @@ elif run_mode == "test":
                         time.sleep(0.1)
                     break
 
+        if cal_DR:
+            rewards_all = np.array(rewards_all)
+
+            # 计算gmm label
+            good_point = 0
+            bad_point = 0
+            for jj in range(rewards_all.shape[0]):
+                if rewards_all[jj] > 0:
+                    good_point += 1
+                else:
+                    bad_point += 1
+                difficult_rate = good_point / (good_point + bad_point)
+
         reward_pl[episode] = reward_total
-        print("Episode {}，成功率：{:.2f}%，奖励：{}, cnt_robot: {}, good_env: {}".format(
-            episode, success / (episode + 1) * 100, reward_total, contact, good_env))
+        print("Episode {}，成功率：{:.2f}%，奖励：{}, cnt_robot: {}, DR: {}".format(
+            episode, success / (episode + 1) * 100, reward_total, contact, difficult_rate))
     print("成功率为：{:.2f}%".format(success / episodes * 100))
 
 elif run_mode == "test_difficult_stage":

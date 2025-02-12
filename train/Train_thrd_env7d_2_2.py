@@ -13,18 +13,18 @@ from testfile.plot_reward_arm import plot_reward_arm
 # 换了buffer3 选择性遗忘
 # 注意修改runner中的env
 run_mode = "train"
-run_mode = "test"
+# run_mode = "test"
 # run_mode = "test_difficult_stage"
 
 load_file_test = "../result/7d/601_diff/"
 
-load_file_train = "../result/gmm/609/"
+load_file_train = "../result/7d/305/"
 # load_file_train = None
 
 save_file = "../result/7d/601_diff/"
 
 show_mode = "show"
-# show_mode = "no_show"
+show_mode = "no_show"
 
 success_ratio_test = False
 # success_ratio_test = True
@@ -60,7 +60,7 @@ device = torch.device("cuda")
 ppo_epoch = 80
 data_chunk_length = 80
 threading = 10
-episodes = 6000
+episodes = 10000
 episode_length = 700
 
 env = Env(show_mode=show_mode)
