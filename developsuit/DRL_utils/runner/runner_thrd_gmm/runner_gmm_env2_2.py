@@ -141,8 +141,9 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
         # 计算return
         # 计算T+1的value
         obs_critic = np.expand_dims(np.expand_dims(env.get_obs(), axis=0), axis=0)
-        policy.prep_rollout()
-        buffer["values"][-1] = _t2n(policy.get_values(obs_critic))
+        with torch.no_grad():
+            policy.prep_rollout()
+            buffer["values"][-1] = _t2n(policy.get_values(obs_critic))
         # 计算 Q 值
         gae_all = np.zeros([buffer["rewards"].shape[0]])
         gae = 0
