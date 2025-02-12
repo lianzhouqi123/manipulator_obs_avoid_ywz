@@ -12,22 +12,22 @@ from developsuit.utils.log_train import *
 from developsuit.utils.utils import *
 from testfile.plot_reward_arm import plot_reward_arm
 
-# 换了buffer3 选择性遗忘 ceshijia gae
+# 换了buffer3 选择性遗忘
 # 注意修改runner中的env
 run_mode = "train"
-run_mode = "test"
+# run_mode = "test"
 # run_mode = "test_difficult_stage"
 
-load_file_test = "../result/gmm/609/"
+load_file_test = "../result/gmm/611/"
 
 load_file_train = "../result/gmm/609/"
 load_file_train = None
 
-save_file = "../result/gmm/609/"
+save_file = "../result/gmm/611/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
-# show_mode = "no_show"
+show_mode = "no_show"
 
 success_ratio_test = False
 # success_ratio_test = True
@@ -57,7 +57,7 @@ critic_lr = 3e-4
 min_lr = 0
 reward_stop_n = 1e5
 gamma = 0.98
-gae_lambda = 0.98
+gae_lambda = 0.95
 device = torch.device("cuda")
 
 buffer_save_1epi_max = 50
@@ -78,8 +78,8 @@ n_components_range = range(40, 41)
 ppo_epoch = 80
 data_chunk_length = 80
 threading = 10
-episodes = 12000
-episode_length = 700
+episodes = 15000
+episode_length = 500
 
 env = Env(show_mode=show_mode)
 

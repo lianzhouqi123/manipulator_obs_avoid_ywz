@@ -9,7 +9,8 @@ from developsuit.DRL_utils.GMM.gmm import GMM_model
 from developsuit.utils.utils import *
 from developsuit.utils.log_train import *
 
-load_file_test = "../result/gmm/608/"
+# load_file_test = "../result/gmm/608/"
+load_file_test = "../result/7d/305/"
 log_file_all = "../log/test_thrd_gmm/"
 show_mode = "no_show"
 
@@ -28,7 +29,7 @@ done_sleep = True
 cnt_done = False
 
 env_reset_state = "random"
-env_reset_state = "gmm"
+# env_reset_state = "gmm"
 # env_reset_state = "difficult_stage"
 
 if success_ratio_test:
@@ -61,8 +62,10 @@ def env_test(episodes, all_episode0, all_success0, k, seed0):
     policy.load_net(load_file_test)
     policy.prep_rollout()
 
+
     gmm_model = GMM_model()
-    gmm_model.load_model(load_file=load_file_test)
+    if env_reset_state == "gmm":
+        gmm_model.load_model(load_file=load_file_test)
     env.reset()
     xpos_start = env.arm_xpos.copy()
 
