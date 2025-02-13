@@ -8,24 +8,22 @@ from developsuit.DRL_utils.runner.runner_thrd.runner_thrd_env7d_2 import run
 from developsuit.envs.env7d_2 import Env
 from developsuit.utils.plot_utils import *
 from developsuit.utils.log_train import *
-from testfile.plot_track import run_save_track
 from testfile.plot_reward_arm import plot_reward_arm
 
 # 注意修改runner中的env
 run_mode = "train"
-run_mode = "test"
-# run_mode = "plot_track"
+# run_mode = "test"
 
-load_file_test = "../result/7d/305/"
+load_file_test = "../result/7d/306/"
 
 load_file_train = "../result/7d/301/"
 load_file_train = None
 
-save_file = "../result/7d/305/"
+save_file = "../result/7d/306/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
-# show_mode = "no_show"
+show_mode = "no_show"
 
 success_ratio_test = False
 # success_ratio_test = True
@@ -51,14 +49,14 @@ critic_lr = 3e-4
 min_lr = 0
 reward_stop_n = 1e5
 gamma = 0.98
-gae_lambda = 0.98
+gae_lambda = 0.95
 device = torch.device("cuda")
 
 ppo_epoch = 80
 data_chunk_length = 80
 threading = 10
-episodes = 15000
-episode_length = 800
+episodes = 12000
+episode_length = 600
 
 env = Env(show_mode=show_mode)
 
@@ -186,11 +184,3 @@ elif run_mode == "test":
         print("Episode {}，成功率：{:.2f}%，奖励：{}, cnt_robot: {}".format(
             episode, success / (episode + 1) * 100, reward_total, contact))
     print("成功率为：{:.2f}%".format(success / episodes * 100))
-
-elif run_mode == "plot_track":
-    env = Env(show_mode=show_mode)
-    policy.load_net(load_file_test)
-    policy.prep_rollout()
-
-    # run_save_track(env, policy, policy_g, episode_length_g, n_global_get_act_g, deterministic_test,
-    #                cnt_done, done_stop, done_sleep, if_filter=if_filter, save_file=save_file_trackfig)
