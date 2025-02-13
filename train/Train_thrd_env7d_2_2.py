@@ -38,8 +38,8 @@ cnt_done = False
 if_filter = True
 
 env_reset_state = "random"
-# env_reset_state = "gmm"
-# env_reset_state = "difficult_stage"
+env_reset_state = "gmm"
+env_reset_state = "difficult_stage"
 
 if success_ratio_test:
     done_stop = True

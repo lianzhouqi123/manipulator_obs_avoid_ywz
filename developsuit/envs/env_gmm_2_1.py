@@ -20,12 +20,18 @@ class Env(SingleArm7dObsAvoid):
         self.env_create_info_size = 3 + 4
 
         self.max_obs_dis = 1.5  # 相对于基座
-        self.target_range = np.array([[0.5, 0.65], [-0.2, 0.2], [0.3, 0.6]])
-        self.goal_space = np.array([[0.5, 0.65], [-0.2, 0.2], [0.3, 0.6]])
+        # self.target_range = np.array([[0.5, 0.65], [-0.2, 0.2], [0.3, 0.6]])
+        # self.goal_space = np.array([[0.5, 0.65], [-0.2, 0.2], [0.3, 0.6]])
+        #
+        # self.rdm_pos_range = np.array([[0.2, 0.45],
+        #                                [-0.4, 0.4],
+        #                                [0.1, 0.9], ])
+        self.target_range = np.array([[0.3, 0.55], [-0.3, 0.3], [0.1, 0.2]])
+        self.goal_space = np.array([[0.3, 0.55], [-0.3, 0.3], [0.1, 0.2]])
 
-        self.rdm_pos_range = np.array([[0.2, 0.45],
+        self.rdm_pos_range = np.array([[0.25, 0.65],
                                        [-0.4, 0.4],
-                                       [0.1, 0.9], ])
+                                       [0.30, 0.5], ])
         self.rdm_size_range = np.array([[0.03, 0.08], ])
         self.obstacle_arena.set_property(rdm_pos_range=self.rdm_pos_range, rdm_size_range=self.rdm_size_range)
 
