@@ -13,7 +13,7 @@ from testfile.plot_reward_arm import plot_reward_arm
 # 换了buffer3 选择性遗忘
 # 注意修改runner中的env
 run_mode = "train"
-# run_mode = "test"
+run_mode = "test"
 # run_mode = "test_difficult_stage"
 
 load_file_test = "../result/7d/601_diff/"
@@ -24,7 +24,7 @@ load_file_train = "../result/7d/305/"
 save_file = "../result/7d/601_diff/"
 
 show_mode = "show"
-show_mode = "no_show"
+# show_mode = "no_show"
 
 success_ratio_test = False
 # success_ratio_test = True
@@ -54,7 +54,7 @@ critic_lr = 3e-4
 min_lr = 0
 reward_stop_n = 1e5
 gamma = 0.98
-gae_lambda = 0.98
+gae_lambda = 0.95
 device = torch.device("cuda")
 
 ppo_epoch = 80
@@ -150,8 +150,8 @@ elif run_mode == "test":
         if env_reset_state == "difficult_stage":
             goal_pos_norm = np.random.rand(3) * 2 - 1
             goal_pos = env.goal_from_norm(goal_pos_norm)
-            cylinder_bottom_point = ((goal_pos - xpos_start) * 0.2 + xpos_start).reshape([-1])
-            cylinder_top_point = ((goal_pos - xpos_start) * 0.8 + xpos_start).reshape([-1])
+            cylinder_bottom_point = ((goal_pos - xpos_start) * 0.25 + xpos_start).reshape([-1])
+            cylinder_top_point = ((goal_pos - xpos_start) * 0.75 + xpos_start).reshape([-1])
             r = 0.15
             obs_pos = random_point_in_cylinder(cylinder_bottom_point, cylinder_top_point, r, num_points=1).reshape([-1])
             obs_size = ((np.random.rand(1) * 2 - 1) * (env.rdm_size_range[0, 1] - env.rdm_size_range[0, 0]) + (
