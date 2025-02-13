@@ -22,7 +22,7 @@ class PPO:
         self.data_chunk_length = data_chunk_length
         self.clip_param = 0.2
         self.num_mini_batch = 1
-        self.entropy_coef = 1e-4
+        self.entropy_coef = 1e-3
         self.max_grad_norm = 10
         if seed is not None:
             torch.manual_seed(seed)
