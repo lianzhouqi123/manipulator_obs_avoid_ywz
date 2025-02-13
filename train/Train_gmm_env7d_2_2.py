@@ -69,8 +69,8 @@ pre_train_epoch = 50
 explore_rate = 0.5
 half_timestep = 50  # 回合数半衰期
 decay_rate_time = 0.5  # 半衰期时剩的量
-half_DR = 0.4  # 难度值半衰点
-decay_halftime_DR = 10  # 半衰点半衰时长
+half_DR = 0.3  # 难度值半衰点
+decay_halftime_DR = 5  # 半衰点半衰时长
 change_n_components = 100000
 n_fit_gmm = 10
 n_components_range = range(40, 41)
@@ -78,7 +78,7 @@ n_components_range = range(40, 41)
 ppo_epoch = 80
 data_chunk_length = 80
 threading = 10
-episodes = 15000
+episodes = 12000
 episode_length = 500
 
 env = Env(show_mode=show_mode)
