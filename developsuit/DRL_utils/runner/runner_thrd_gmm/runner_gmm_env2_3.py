@@ -6,7 +6,7 @@ from collections import deque
 from developsuit.DRL_utils.utils.MeadStd import *
 from developsuit.DRL_utils.PPO import *
 from developsuit.DRL_utils.NN.nn1 import *
-from developsuit.envs.env_gmm_2_1 import Env
+from developsuit.envs.env_gmm_2_2 import Env
 
 lock = Lock()
 
@@ -141,9 +141,11 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
         # 计算return
         # 计算T+1的value
         obs_critic = np.expand_dims(np.expand_dims(env.get_obs(), axis=0), axis=0)
-        policy.prep_rollout()
-        buffer["values"][-1] = _t2n(policy.get_values(obs_critic))
+        with torch.no_grad():
+            policy.prep_rollout()
+            buffer["values"][-1] = _t2n(policy.get_values(obs_critic))
         # 计算 Q 值
+        gae_all = np.zeros([buffer["rewards"].shape[0]])
         gae = 0
         for step in reversed(range(buffer["rewards"].shape[0])):
             delta = buffer["rewards"][step] + gamma * buffer["values"][step + 1] * \
@@ -152,14 +154,15 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
                 gae = 0
             gae = delta + gamma * gae_lambda * gae
             buffer["returns"][step] = gae + buffer["values"][step]
+            gae_all[step] = gae.reshape([])
 
         buffer["values"] = buffer["values"][0:-1]
 
         # 计算gmm label
         good_point = 0
         bad_point = 0
-        for jj in range(buffer["rewards"].shape[0]):
-            if buffer["rewards"][jj, 0, 0, 0] > 0 or buffer["dones"][jj, 0, 0, 0]:
+        for jj in range(gae_all.shape[0]):
+            if gae_all[jj] > 0 or buffer["dones"][jj, 0, 0, 0]:
                 good_point += 1
             else:
                 bad_point += 1
@@ -345,6 +348,7 @@ class Runner_gmm_env2_3:
             self.buffer.insert(buffer_all)
             self.buffer_gmm.insert(buffer_gmm_all)
             self.buffer_gmm.forget(self.good_sample_low_rate, self.good_sample_high_rate)
+            self.buffer_gmm.buffer_time += 1
             # 训练policy
             self.policy.prep_training()
             value_losses, policy_losses = self.policy.train(self.buffer, same_length=True)

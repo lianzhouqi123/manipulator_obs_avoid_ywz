@@ -49,8 +49,6 @@ class Buffer_gmm3:
         # 半衰的形式 exp(-ln2/n*t) 保存的概率
         DR = self.difficult_rate.reshape([-1])
         DR_rate = np.ones([DR.shape[0]], dtype=np.float32)
-        DR_rate[DR > good_DR_rate_high + self.half_DR] = 0.0
-        DR_rate[DR < good_DR_rate_low - self.half_DR] = 0.0
         # DR_rate[DR > good_DR_rate_high] = np.exp(
         #     np.abs(DR[DR > good_DR_rate_high] - good_DR_rate_high) / self.half_DR * np.log(self.decay_rate))
         # DR_rate[DR < good_DR_rate_low] = np.exp(
@@ -60,6 +58,8 @@ class Buffer_gmm3:
 
         DR_rate[DR > good_DR_rate_high] = 1 - self.a_DR * (DR[DR > good_DR_rate_high] - good_DR_rate_high) ** 2
         DR_rate[DR < good_DR_rate_low] = 1 - self.a_DR * (DR[DR < good_DR_rate_low] - good_DR_rate_low) ** 2
+        DR_rate[DR > good_DR_rate_high + self.half_DR] = 0.0
+        DR_rate[DR < good_DR_rate_low - self.half_DR] = 0.0
         save_rate = DR_rate * self.decay_rate_time_step
         rdm_idx = np.random.rand(save_rate.shape[0])
         save_idx = rdm_idx < save_rate

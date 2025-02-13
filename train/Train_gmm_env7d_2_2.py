@@ -12,18 +12,18 @@ from developsuit.utils.log_train import *
 from developsuit.utils.utils import *
 from testfile.plot_reward_arm import plot_reward_arm
 
-# 换了buffer3 选择性遗忘
+# 新的环境
 # 注意修改runner中的env
 run_mode = "train"
 # run_mode = "test"
 # run_mode = "test_difficult_stage"
 
-load_file_test = "../result/gmm/611/"
+load_file_test = "../result/gmm/612/"
 
 load_file_train = "../result/gmm/609/"
 load_file_train = None
 
-save_file = "../result/gmm/611/"
+save_file = "../result/gmm/612/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
