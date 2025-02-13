@@ -4,30 +4,30 @@ from developsuit.DRL_utils.PPO.Policy import *
 from developsuit.DRL_utils.NN.nn1 import *
 from developsuit.DRL_utils.Buffer.buffer1 import Buffer
 from developsuit.DRL_utils.GMM.gmm import GMM_model
-from developsuit.DRL_utils.Buffer.buffer_gmm4 import Buffer_gmm4
+from developsuit.DRL_utils.Buffer.buffer_gmm3 import Buffer_gmm3
 from developsuit.DRL_utils.runner.runner_thrd_gmm.runner_gmm_env2_3 import Runner_gmm_env2_3 as Runner_use
 from developsuit.DRL_utils.runner.runner_thrd_gmm.runner_gmm_env2_3 import run
-from developsuit.envs.env_gmm_2_1 import Env
+from developsuit.envs.env_gmm_2_2 import Env
 from developsuit.utils.log_train import *
 from developsuit.utils.utils import *
 from testfile.plot_reward_arm import plot_reward_arm
 
-# 用reward代替gae
+# 换环境，换了障碍物目标空间，这个是老的
 # 注意修改runner中的env
 run_mode = "train"
-run_mode = "test"
+# run_mode = "test"
 # run_mode = "test_difficult_stage"
 
-load_file_test = "../result/gmm/601_3/"
+load_file_test = "../result/gmm/611/"
 
-load_file_train = "../result/gmm/601_3/"
+load_file_train = "../result/gmm/609/"
 load_file_train = None
 
-save_file = "../result/gmm/601_3/"
+save_file = "../result/gmm/611/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
-# show_mode = "no_show"
+show_mode = "no_show"
 
 success_ratio_test = False
 # success_ratio_test = True
@@ -57,10 +57,10 @@ critic_lr = 3e-4
 min_lr = 0
 reward_stop_n = 1e5
 gamma = 0.98
-gae_lambda = 0.98
+gae_lambda = 0.95
 device = torch.device("cuda")
 
-buffer_save_1epi_max = 80
+buffer_save_1epi_max = 50
 good_sample_low_rate_start = 0.7
 good_sample_low_rate_end = -0.5
 good_sample_high_rate_start = 1.0
@@ -69,8 +69,8 @@ pre_train_epoch = 50
 explore_rate = 0.5
 half_timestep = 50  # 回合数半衰期
 decay_rate_time = 0.5  # 半衰期时剩的量
-half_DR = 0.4  # 难度值半衰点
-decay_halftime_DR = 10  # 半衰点半衰时长
+half_DR = 0.3  # 难度值半衰点
+decay_halftime_DR = 5  # 半衰点半衰时长
 change_n_components = 100000
 n_fit_gmm = 10
 n_components_range = range(40, 41)
@@ -79,7 +79,7 @@ ppo_epoch = 80
 data_chunk_length = 80
 threading = 10
 episodes = 12000
-episode_length = 700
+episode_length = 500
 
 env = Env(show_mode=show_mode)
 
@@ -114,7 +114,7 @@ if run_mode == "train":
     buffer = Buffer()
 
     gmm_model = GMM_model()
-    buffer_gmm = Buffer_gmm4(env_create_info_size, half_DR, half_timestep, decay_halftime_DR, decay_rate_time, buffer_save_1epi_max)
+    buffer_gmm = Buffer_gmm3(env_create_info_size, half_DR, half_timestep, decay_halftime_DR, decay_rate_time, buffer_save_1epi_max)
 
     runner = Runner_use(buffer, buffer_gmm, policy, gmm_model, threading, reward_stop_n, gamma, gae_lambda, min_lr,
                         device, change_n_components, n_components_range, n_fit_gmm, explore_rate,
@@ -183,10 +183,12 @@ elif run_mode == "test":
     reward_pl = [0] * episodes  # 记录每回合奖励总和
     dis_min_r_all = [0] * episodes
     success = 0
-    difficult_rate = None
+    diificult_rate = None
     for episode in range(episodes):
         if cal_DR:
+            values_all = []
             rewards_all = []
+            dones_all = []
 
         if env_reset_state == "gmm":
             env_create_info = gmm_model.sample(1).reshape([-1])
@@ -208,7 +210,6 @@ elif run_mode == "test":
             env.reset()
         reward_total = 0
         contact = False
-        good_env = False
         for step in range(episode_length):
             # 取robot观测
             obs = env.get_obs()
@@ -216,14 +217,17 @@ elif run_mode == "test":
 
             # 计算robot动作
             with torch.no_grad():
-                policy.prep_rollout()
                 actions, _, _ = policy.get_actions(obs, deterministic=deterministic_test)
                 actions = actions.detach().cpu().numpy()
+                values = policy.get_values(obs).detach().cpu().numpy().reshape([])
+                if cal_DR:
+                    values_all.append(values)
             # step
             reward, done, terminate, contact = env.step(actions, test=True)
             reward_total += reward.mean()
             if cal_DR:
                 rewards_all.append(reward.reshape([]))
+                dones_all.append(done)
             if step == episode_length - 1:
                 done = True
             if cnt_done and done_stop and contact:
@@ -232,9 +236,6 @@ elif run_mode == "test":
                     time.sleep(0.1)
                 break
             if done:
-                # if good_sample_low_rate < env.difficult_state_count / (
-                #         env.easy_state_count + env.difficult_state_count) < good_sample_high_rate:
-                #     good_env = True
                 if contact:
                     print("Cnt =_=!")
                 else:
@@ -250,21 +251,38 @@ elif run_mode == "test":
                     break
 
         if cal_DR:
+            obs_critic = np.expand_dims(np.expand_dims(env.get_obs(), axis=0), axis=0)
+            with torch.no_grad():
+                values = policy.get_values(obs_critic).detach().cpu().numpy().reshape([])
+                values_all.append(values)
+            values_all = np.array(values_all)
             rewards_all = np.array(rewards_all)
+            dones_all = np.array(dones_all)
+
+            # 计算 Q 值
+            gae_all = np.zeros(rewards_all.shape[0])
+            gae = 0
+            for step in reversed(range(rewards_all.shape[0])):
+                delta = rewards_all[step] + gamma * values_all[step + 1] * \
+                        (1 - dones_all[step]) - values_all[step]
+                if dones_all[step]:
+                    gae = 0
+                gae = delta + gamma * gae_lambda * gae
+                gae_all[step] = gae.reshape([])
 
             # 计算gmm label
             good_point = 0
             bad_point = 0
-            for jj in range(rewards_all.shape[0]):
-                if rewards_all[jj] > 0:
+            for jj in range(gae_all.shape[0]):
+                if gae_all[jj] > 0 or dones_all[jj]:
                     good_point += 1
                 else:
                     bad_point += 1
-                difficult_rate = good_point / (good_point + bad_point)
+            diificult_rate = good_point / (good_point + bad_point)
 
         reward_pl[episode] = reward_total
         print("Episode {}，成功率：{:.2f}%，奖励：{}, cnt_robot: {}, DR: {}".format(
-            episode, success / (episode + 1) * 100, reward_total, contact, difficult_rate))
+            episode, success / (episode + 1) * 100, reward_total, contact, diificult_rate))
     print("成功率为：{:.2f}%".format(success / episodes * 100))
 
 elif run_mode == "test_difficult_stage":
