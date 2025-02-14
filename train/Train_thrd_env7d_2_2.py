@@ -16,12 +16,13 @@ run_mode = "train"
 run_mode = "test"
 # run_mode = "test_difficult_stage"
 
-load_file_test = "../result/7d/601_diff/"
+# load_file_test = "../result/7d/602_diff/"
+load_file_test = "../result/7d/307/"
 
-load_file_train = "../result/7d/305/"
+load_file_train = "../result/7d/306/"
 # load_file_train = None
 
-save_file = "../result/7d/601_diff/"
+save_file = "../result/7d/602_diff/"
 
 show_mode = "show"
 # show_mode = "no_show"
@@ -38,8 +39,8 @@ cnt_done = False
 if_filter = True
 
 env_reset_state = "random"
-env_reset_state = "gmm"
-env_reset_state = "difficult_stage"
+# env_reset_state = "gmm"
+# env_reset_state = "difficult_stage"
 
 if success_ratio_test:
     done_stop = True
@@ -61,7 +62,7 @@ ppo_epoch = 80
 data_chunk_length = 80
 threading = 10
 episodes = 10000
-episode_length = 700
+episode_length = 600
 
 env = Env(show_mode=show_mode)
 

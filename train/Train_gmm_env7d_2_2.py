@@ -11,6 +11,7 @@ from developsuit.envs.env_gmm_2_1 import Env
 from developsuit.utils.log_train import *
 from developsuit.utils.utils import *
 from testfile.plot_reward_arm import plot_reward_arm
+from testfile.plot_value_loss import plot_value_loss
 
 # 新的环境
 # 注意修改runner中的env
@@ -18,12 +19,12 @@ run_mode = "train"
 # run_mode = "test"
 # run_mode = "test_difficult_stage"
 
-load_file_test = "../result/gmm/612/"
+load_file_test = "../result/gmm/615/"
 
-load_file_train = "../result/gmm/609/"
+load_file_train = "../result/gmm/614/"
 load_file_train = None
 
-save_file = "../result/gmm/612/"
+save_file = "../result/gmm/615/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
@@ -42,7 +43,7 @@ cal_DR = True
 
 env_reset_state = "random"
 env_reset_state = "gmm"
-# env_reset_state = "difficult_stage"
+env_reset_state = "difficult_stage"
 
 if success_ratio_test:
     done_stop = True
@@ -60,26 +61,26 @@ gamma = 0.98
 gae_lambda = 0.95
 device = torch.device("cuda")
 
-buffer_save_1epi_max = 50
+buffer_save_1epi_max = 20
 good_sample_low_rate_start = 0.7
-good_sample_low_rate_end = -0.5
+good_sample_low_rate_end = -0.8
 good_sample_high_rate_start = 1.0
-good_sample_high_rate_end = -0.3
+good_sample_high_rate_end = -0.5
 pre_train_epoch = 50
 explore_rate = 0.5
-half_timestep = 50  # 回合数半衰期
+half_timestep = 100  # 回合数半衰期
 decay_rate_time = 0.5  # 半衰期时剩的量
 half_DR = 0.3  # 难度值半衰点
 decay_halftime_DR = 5  # 半衰点半衰时长
-change_n_components = 100000
+change_n_components = 100
 n_fit_gmm = 10
-n_components_range = range(40, 41)
+n_components_range = range(10, 41)
 
 ppo_epoch = 80
 data_chunk_length = 80
 threading = 10
-episodes = 12000
-episode_length = 500
+episodes = 15000
+episode_length = 600
 
 env = Env(show_mode=show_mode)
 
@@ -140,6 +141,9 @@ if run_mode == "train":
     with open('{}/reward.csv'.format(save_file), 'w', newline='') as f:
         writer = csv.writer(f)
         writer.writerow(reward_list)
+    with open('{}/value_loss.csv'.format(save_file), 'w', newline='') as f:
+        writer = csv.writer(f)
+        writer.writerow(value_loss_list)
     ##########################################################
     # 画图
     fig_all = []
@@ -147,6 +151,10 @@ if run_mode == "train":
 
     fig = plot_reward_arm(save_file, if_save=False, show_mode="no_show")
     fig_name = "rewards"
+    fig_all.append(fig)
+    fig_name_all.append(fig_name)
+    fig = plot_value_loss(save_file, if_save=False, show_mode="no_show")
+    fig_name = "value_loss"
     fig_all.append(fig)
     fig_name_all.append(fig_name)
     ##########################################################

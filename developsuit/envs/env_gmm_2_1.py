@@ -50,13 +50,13 @@ class Env(SingleArm7dObsAvoid):
                 self.target_end = (np.array([x_range, y_range, z_range]) * np.random.rand(3)
                                    + np.array([x_min, y_min, z_min]))
                 for jj in range(10):
-                    dis_obs = (np.linalg.norm(self.target_end - self.obstacle_pos, axis=1) - 0.4
+                    dis_obs = (np.linalg.norm(self.target_end - self.obstacle_pos, axis=1) - 0.1
                                - self.obstacle_size[:, 0])
                     if np.min(dis_obs) < 0:
                         index = np.argmin(dis_obs)
                         self.target_end = ((self.target_end - self.obstacle_pos[index, :])
                                            / np.linalg.norm(self.target_end - self.obstacle_pos[index, :])
-                                           * (0.4 + self.obstacle_size[index, 0] + 1e-4)
+                                           * (0.1 + self.obstacle_size[index, 0] + 1e-4)
                                            + self.obstacle_pos[index, :]
                                            )
                     elif ((self.target_range[:, 0] < self.target_end).all()
@@ -87,9 +87,6 @@ class Env(SingleArm7dObsAvoid):
         target_ref_end = self.target_end - self.arm_xpos
         self.dis_t_old = np.linalg.norm(target_ref_end, axis=1)
 
-        self.difficult_state_count = 0
-        self.easy_state_count = 0
-
     def step(self, action, test=False):
         action = action.reshape([1, -1])
         self.robots_ctrl(joint_steps=action)
@@ -98,11 +95,6 @@ class Env(SingleArm7dObsAvoid):
         reward, flag_arrive, cnt = self.get_reward(test)
         done = flag_arrive
         terminate = flag_arrive
-
-        if reward[0] < 0:
-            self.difficult_state_count += 1
-        else:
-            self.easy_state_count += 1
 
         return reward, done, terminate, cnt
 
@@ -280,7 +272,7 @@ class Env(SingleArm7dObsAvoid):
 
     def get_reward_robot_obs(self):
         delta_o1, delta_o2, delta_o3 = 0.1, 0.3, 0.1
-        c_O = 1 / 3
+        c_O = 1 / 2
 
         # 障碍奖励
         dis_obstacle = np.min(self.obs_dis, keepdims=True)
