@@ -71,3 +71,10 @@ class Buffer_gmm3:
     @property
     def data_num(self):
         return self.data.shape[0]
+
+    @property
+    def DR_mean(self):
+        if self.data_num == 0:
+            return 0
+        else:
+            return np.mean(self.difficult_rate)

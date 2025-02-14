@@ -15,8 +15,17 @@ my_color_map = np.array([
     [0.5, 0.0, 0.0],  # 深红色
     [0.0, 0.5, 0.0],  # 深绿色
     [0.0, 0.0, 0.5],  # 深蓝色
-    [0.5, 0.5, 0.5]  # 灰色
 ])
+
+
+def cal_gmm_goal(gmm, env, goal_num):
+    # 生成样本
+    envinfo_norm, _ = gmm.sample(goal_num)
+    envinfo_norm = np.clip(envinfo_norm, -1, 1)
+    goal_norm = envinfo_norm[:, 0:3]
+    goal = env.goal_from_norm(goal_norm)
+
+    return goal
 
 
 def cal_gmm_obstacle(gmm, env, goal, obs_num):
@@ -45,21 +54,33 @@ def cal_gmm_obstacle(gmm, env, goal, obs_num):
 
 
 if __name__ == "__main__":
-    load_file1 = f"../result/gmm/611/"
+    load_file1 = f"../result/gmm/614/"
     env_plot = Env_gmm_plot(show_mode="show")
 
     env1 = Env()
     gmm1 = GMM_model()
     gmm1.load_model(load_file=load_file1)
-    goal1 = np.array([
-        [0.6, 0.0, 0.45],
-        # [0.66, 0.16, 0.55],
-        # [0.54, -0.16, 0.35],
-        # [0.52, 0.1, 0.5],
-        # [0.6, -0.1, 0.4],
-    ])
+    # goal1 = np.array([
+    #     [0.6, 0.0, 0.45],
+    #     [0.66, 0.16, 0.55],
+    #     [0.54, -0.16, 0.35],
+    #     [0.52, 0.1, 0.5],
+    #     [0.6, -0.1, 0.4],
+    # ])
+    # [0.3, 0.55], [-0.3, 0.3], [0.1, 0.2]
+    # goal1 = np.array([
+    #     [0.45, 0.0, 0.15],
+    #     [0.32, 0.25, 0.11],
+    #     [0.53, -0.25, 0.19],
+    #     [0.52, 0.0, 0.13],
+    #     [0.43, -0.2, 0.17],
+    # ])
+    goal1 = cal_gmm_goal(gmm1.gmm, env1, 3)
+
     obs_num1 = 200
 
+    env_plot.add_space(env1.goal_space, my_color_map[-1], alpha=0.1)
+    env_plot.add_space(env1.rdm_pos_range, my_color_map[-1], alpha=0.1)
     for ii in range(goal1.shape[0]):
         goal2 = goal1[ii]
         obspos1, obssize1 = cal_gmm_obstacle(gmm1.gmm, env1, goal2, obs_num1)

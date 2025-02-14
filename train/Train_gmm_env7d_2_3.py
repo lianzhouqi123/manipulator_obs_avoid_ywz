@@ -15,7 +15,7 @@ from testfile.plot_reward_arm import plot_reward_arm
 # 换环境，换了障碍物目标空间，这个是老的
 # 注意修改runner中的env
 run_mode = "train"
-# run_mode = "test"
+run_mode = "test"
 # run_mode = "test_difficult_stage"
 
 load_file_test = "../result/gmm/611/"
@@ -27,7 +27,7 @@ save_file = "../result/gmm/611/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
-show_mode = "no_show"
+# show_mode = "no_show"
 
 success_ratio_test = False
 # success_ratio_test = True
@@ -41,7 +41,7 @@ cnt_done = False
 cal_DR = True
 
 env_reset_state = "random"
-env_reset_state = "gmm"
+# env_reset_state = "gmm"
 # env_reset_state = "difficult_stage"
 
 if success_ratio_test:

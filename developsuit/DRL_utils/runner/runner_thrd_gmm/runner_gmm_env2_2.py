@@ -381,8 +381,8 @@ class Runner_gmm_env2_2:
             policy_para_critic = param_stream_critic.getvalue()
 
             # 下一次循环的环境
-            episino = np.random.rand(self.threading)
             if epi >= self.pre_train_epoch:
+                episino = np.random.rand(self.threading)
                 num_gmm = np.sum(episino > self.explore_rate)
                 gmm_envinfo = self.gmm_model.sample(num_gmm)
                 for ii in range(self.threading):
@@ -400,8 +400,9 @@ class Runner_gmm_env2_2:
                 policy_actor_queue.put(policy_para_actor)
                 policy_critic_queue.put(policy_para_critic)
             # 输出日志
-            buffe_gmm_size = self.buffer_gmm.data_num
-            self.log_epi(t_start, epi, reward_epi, buffe_gmm_size)
+            buffer_gmm_size = self.buffer_gmm.data_num
+            DR_mean = self.buffer_gmm.DR_mean
+            self.log_epi(t_start, epi, reward_epi, buffer_gmm_size, DR_mean)
             # 继续进程
             with lock:
                 for kk in range(self.threading):
@@ -466,7 +467,7 @@ class Runner_gmm_env2_2:
 
         return self.reward_list, self.value_loss_all, self.policy_loss_all, train_info
 
-    def log_epi(self, t_start, episode, reward_epi, gmm_buffer_size):
+    def log_epi(self, t_start, episode, reward_epi, gmm_buffer_size, DR_mean):
         episode = int(episode)
         self.time_save.append(t_start)
         episode = int(episode)
@@ -481,9 +482,9 @@ class Runner_gmm_env2_2:
         formatted_predict_end_time = predict_end_time.strftime("%Y年%m月%d日 %H时%M分%S秒")
         formatted_now_time = datetime.now().strftime("%Y年%m月%d日 %H时%M分%S秒")
         if episode % 5 == 0:
-            print("Episode {}，奖励：{:.4f}，GMM数据量：{:d}，单步时间：{:.3f}s，预计剩余时间：{:.0f}h:{:.0f}m:{:.0f}s,"
+            print("Episode {}，奖励：{:.4f}，GMM数据量：{:d}，DR平均值：{:.3f}，单步时间：{:.3f}s，预计剩余时间：{:.0f}h:{:.0f}m:{:.0f}s,"
                   " 预计完成时间: {}, 当前时间: {}"
-                  .format(episode, reward_epi, gmm_buffer_size, t_epi, t_h, t_m, t_s,
+                  .format(episode, reward_epi, gmm_buffer_size, DR_mean, t_epi, t_h, t_m, t_s,
                           formatted_predict_end_time, formatted_now_time))
 
     def cal_good_sample_rate(self, epi):
@@ -492,7 +493,7 @@ class Runner_gmm_env2_2:
         self.good_sample_high_rate = ((self.good_sample_high_rate_end - self.good_sample_high_rate_start)
                                      / self.episodes * (epi - self.episodes) + self.good_sample_high_rate_end)
 
-        if self.good_sample_low_rate < 0.0:
-            self.good_sample_low_rate = 0.0
-        if self.good_sample_high_rate < 0.3:
-            self.good_sample_high_rate = 0.3
+        if self.good_sample_low_rate < -1e-3:
+            self.good_sample_low_rate = -1e-3
+        if self.good_sample_high_rate < 0.2:
+            self.good_sample_high_rate = 0.2
