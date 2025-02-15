@@ -272,7 +272,7 @@ class Env(SingleArm7dObsAvoid):
 
     def get_reward_robot_obs(self):
         delta_o1, delta_o2, delta_o3 = 0.1, 0.3, 0.1
-        c_O = 1 / 2
+        c_O = 1 / 2.5
 
         # 障碍奖励
         dis_obstacle = np.min(self.obs_dis, keepdims=True)

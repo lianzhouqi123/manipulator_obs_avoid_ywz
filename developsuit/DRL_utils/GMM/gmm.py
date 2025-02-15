@@ -47,6 +47,7 @@ class GMM_model:
 
     def load_model(self, load_file):
         self.gmm = joblib.load(f"{load_file}/gmm_model.pkl")
+        self.gmm.random_state = np.random.randint(0, 2 ** 16 - 1)
 
     @ property
     def means(self):
