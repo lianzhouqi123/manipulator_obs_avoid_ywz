@@ -42,8 +42,8 @@ cnt_done = False
 cal_DR = True
 
 env_reset_state = "random"
-env_reset_state = "gmm"
-env_reset_state = "difficult_stage"
+# env_reset_state = "gmm"
+# env_reset_state = "difficult_stage"
 
 if success_ratio_test:
     done_stop = True
@@ -56,8 +56,8 @@ log_file_all = "../log/gmm/"
 actor_lr = 1e-4
 critic_lr = 3e-4
 min_lr = 0
-reward_stop_n = 1e5
-gamma = 0.98
+reward_stop_n = 5e5
+gamma = 0.97
 gae_lambda = 0.95
 device = torch.device("cuda")
 
@@ -74,9 +74,9 @@ half_DR = 0.3  # 难度值半衰点
 decay_halftime_DR = 5  # 半衰点半衰时长
 change_n_components = 100
 n_fit_gmm = 10
-n_components_range = range(10, 41)
+n_components_range = range(20, 41)
 
-ppo_epoch = 80
+ppo_epoch = 30
 data_chunk_length = 80
 threading = 10
 episodes = 15000
