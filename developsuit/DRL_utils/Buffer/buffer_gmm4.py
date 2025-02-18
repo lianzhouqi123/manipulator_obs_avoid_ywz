@@ -46,6 +46,8 @@ class Buffer_gmm4:
         DR_rate = np.ones([DR.shape[0]], dtype=np.float32)
         DR_rate[DR > good_DR_rate_high] = 1 - self.a_DR * (DR[DR > good_DR_rate_high] - good_DR_rate_high) ** 2
         DR_rate[DR < good_DR_rate_low] = 1 - self.a_DR * (DR[DR < good_DR_rate_low] - good_DR_rate_low) ** 2
+        DR_rate[DR > good_DR_rate_high + self.half_DR] = 0.0
+        DR_rate[DR < good_DR_rate_low - self.half_DR] = 0.0
         save_rate = DR_rate * self.decay_rate_time_step
         rdm_idx = np.random.rand(save_rate.shape[0])
         save_idx = rdm_idx < save_rate
@@ -56,3 +58,10 @@ class Buffer_gmm4:
     @property
     def data_num(self):
         return self.data.shape[0]
+
+    @property
+    def DR_mean(self):
+        if self.data_num == 0:
+            return 0
+        else:
+            return np.mean(self.difficult_rate)

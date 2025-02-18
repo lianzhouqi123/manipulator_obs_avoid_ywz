@@ -9,8 +9,8 @@ from developsuit.DRL_utils.GMM.gmm import GMM_model
 from developsuit.utils.utils import *
 from developsuit.utils.log_train import *
 
-# load_file_test = "../result/gmm/608/"
-load_file_test = "../result/7d/305/"
+load_file_test = "../result/gmm/616/"
+# load_file_test = "../result/7d/307/"
 log_file_all = "../log/test_thrd_gmm/"
 show_mode = "no_show"
 
@@ -18,7 +18,7 @@ success_ratio_test = False
 success_ratio_test = True
 
 threading = 20
-test_episodes = 25
+test_episodes = 50
 episode_length = 600
 
 # 测试选项
@@ -218,6 +218,7 @@ if __name__ == "__main__":
         all_episode.value, 100 * all_success.value / all_episode.value,
         hours, minutes, seconds, t_all / all_episode.value
     )
+    info += "env_reset_state: {}".format(env_reset_state) + "\n"
 
     print(info)
     log_test(log_file_all, __file__, info, env_test)

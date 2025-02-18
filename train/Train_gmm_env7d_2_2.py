@@ -19,12 +19,12 @@ run_mode = "train"
 # run_mode = "test"
 # run_mode = "test_difficult_stage"
 
-load_file_test = "../result/gmm/615/"
+load_file_test = "../result/gmm/617/"
 
 load_file_train = "../result/gmm/614/"
 load_file_train = None
 
-save_file = "../result/gmm/615/"
+save_file = "../result/gmm/617/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
@@ -43,7 +43,7 @@ cal_DR = True
 
 env_reset_state = "random"
 # env_reset_state = "gmm"
-# env_reset_state = "difficult_stage"
+env_reset_state = "difficult_stage"
 
 if success_ratio_test:
     done_stop = True
@@ -56,31 +56,31 @@ log_file_all = "../log/gmm/"
 actor_lr = 1e-4
 critic_lr = 3e-4
 min_lr = 0
-reward_stop_n = 5e5
-gamma = 0.97
+reward_stop_n = 1e7
+gamma = 0.98
 gae_lambda = 0.95
 device = torch.device("cuda")
 
 buffer_save_1epi_max = 20
 good_sample_low_rate_start = 0.7
-good_sample_low_rate_end = -0.8
+good_sample_low_rate_end = -0.4
 good_sample_high_rate_start = 1.0
-good_sample_high_rate_end = -0.5
-pre_train_epoch = 50
+good_sample_high_rate_end = -0.1
+pre_train_epoch = 1000
 explore_rate = 0.5
-half_timestep = 100  # 回合数半衰期
+half_timestep = 300  # 回合数半衰期
 decay_rate_time = 0.5  # 半衰期时剩的量
 half_DR = 0.3  # 难度值半衰点
 decay_halftime_DR = 5  # 半衰点半衰时长
-change_n_components = 100
-n_fit_gmm = 10
-n_components_range = range(20, 41)
+change_n_components = 200000
+n_fit_gmm = 20
+n_components_range = range(40, 41)
 
-ppo_epoch = 30
-data_chunk_length = 80
+ppo_epoch = 80
+data_chunk_length = 30
 threading = 10
-episodes = 15000
-episode_length = 600
+episodes = 30000
+episode_length = 400
 
 env = Env(show_mode=show_mode)
 
@@ -91,8 +91,11 @@ param_train = {"threading": threading, "episodes": episodes, "episode_length": e
                "change_n_components": change_n_components, "n_components_range": n_components_range,
                "good_sample_low_rate_start": good_sample_low_rate_start,
                "good_sample_low_rate_end": good_sample_low_rate_end,
-               "good_sample_high_rate_start": good_sample_high_rate_start, "half_DR": half_DR,
-               "half_timestep": half_timestep, "decay_rate_time": decay_rate_time, "decay_halftime_DR": decay_halftime_DR,
+               "good_sample_high_rate_start": good_sample_high_rate_start,
+               "good_sample_high_rate_end": good_sample_high_rate_end,
+               "half_DR": half_DR,
+               "half_timestep": half_timestep, "decay_rate_time": decay_rate_time,
+               "decay_halftime_DR": decay_halftime_DR,
                "pre_train_epoch": pre_train_epoch, "buffer_save_1epi_max": buffer_save_1epi_max,
                }
 
@@ -115,7 +118,8 @@ if run_mode == "train":
     buffer = Buffer()
 
     gmm_model = GMM_model()
-    buffer_gmm = Buffer_gmm3(env_create_info_size, half_DR, half_timestep, decay_halftime_DR, decay_rate_time, buffer_save_1epi_max)
+    buffer_gmm = Buffer_gmm3(env_create_info_size, half_DR, half_timestep, decay_halftime_DR, decay_rate_time,
+                             buffer_save_1epi_max)
 
     runner = Runner_use(buffer, buffer_gmm, policy, gmm_model, threading, reward_stop_n, gamma, gae_lambda, min_lr,
                         device, change_n_components, n_components_range, n_fit_gmm, explore_rate,

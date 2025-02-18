@@ -30,7 +30,7 @@ def cal_gmm_goal(gmm, env, goal_num):
 
 
 if __name__ == "__main__":
-    load_file1 = f"../result/gmm/615/"
+    load_file1 = f"../result/gmm/616/"
     env_plot = Env_gmm_plot(show_mode="show")
 
     env1 = Env()
