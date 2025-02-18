@@ -370,7 +370,6 @@ class Runner_gmm_env2_4:
             self.buffer.insert(buffer_all)
             self.buffer_gmm.insert(buffer_gmm_all)
             self.buffer_gmm.forget(self.good_sample_low_rate, self.good_sample_high_rate)
-            self.buffer_gmm.buffer_time += 1
             # 训练policy
             self.policy.prep_training()
             value_losses, policy_losses = self.policy.train(self.buffer, same_length=True)
@@ -530,7 +529,7 @@ class Runner_gmm_env2_4:
         formatted_now_time = datetime.now().strftime("%Y年%m月%d日 %H时%M分%S秒")
         if episode % 5 == 0:
             print("回合{}，奖励：{:.4f}，GMM数据量：{:d}，DR平均值：{:.3f}，单步时间：{:.3f}s，预计剩余时间：{:.0f}h:{:.0f}m:{:.0f}s,"
-                  " 预计完成时间: {}, n={:d}, m={:.4f}, s={:.4f}, Vloss = {:.4f}"
+                  " 预计完成时间: {}, n={:.1e}, m={:.3f}, s={:.3f}, Vloss = {:.4f}"
                   .format(episode, reward_epi, gmm_buffer_size, DR_mean, t_epi, t_h, t_m, t_s,
                           formatted_predict_end_time, self.r_scal_para[0], self.r_scal_para[1], self.r_scal_para[2],
                           value_loss_mean))

@@ -31,11 +31,11 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, kk, all_step, al
     env = Env(show_mode="no_show")
 
     # 取数
-    (episode_length, gamma, gae_lambda, reward_stop_n, n, mean, S) = shared_array
+    (episode_length, gamma, gae_lambda, reward_stop_n) = shared_array
     episode_length = int(episode_length)
     # 创建reward_scal
     reward_scal = RewardScaling([1, 1, 1], gamma, reward_stop_n)
-    reward_scal.set(n, mean, S)
+    n = 0
 
     while 1:
         # 加载模型参数
@@ -45,13 +45,15 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, kk, all_step, al
         para = io.BytesIO(policy_critic_queue.get())
         para.seek(0)
         policy.critic.load_state_dict(torch.load(para, map_location="cpu", weights_only=True))
-        # 重置环境
+        if n < reward_stop_n:
+            [n, mean, S] = r_scal_para_queue.get()
+            reward_scal.set(n, mean, S)
         reward_scal.reset()
+        # 重置环境
         buffer = {"obs": np.zeros((episode_length, 1, 1, env.obs_dim_robot), dtype=np.float32),
                   "critic_obs": np.zeros((episode_length, 1, 1, env.obs_dim_robot), dtype=np.float32),
                   "actions": np.zeros((episode_length, 1, 1, env.action_dim_robot), dtype=np.float32),
-                  "action_log_probs": np.zeros((episode_length, 1, 1, env.action_dim_robot),
-                                               dtype=np.float32),
+                  "action_log_probs": np.zeros((episode_length, 1, 1, 1), dtype=np.float32),
                   "action_norms": np.zeros((episode_length, 1, 1, env.action_dim_robot), dtype=np.float32),
                   "values": np.zeros((episode_length + 1, 1, 1, 1), dtype=np.float32),
                   "rewards": np.zeros((episode_length, 1, 1, 1), dtype=np.float32),
@@ -135,6 +137,10 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, kk, all_step, al
         if kk == 0:
             reward_epi0.value = reward_epi
 
+        # 传递reward_scal
+        if n < reward_stop_n:
+            para = reward_scal.get_para()
+            r_scal_para_queue.put(para)
         finish_flag[kk] = 1
         while 1:
             if finish_flag[kk] == 1:
@@ -143,8 +149,6 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, kk, all_step, al
                 break
 
         if stop_flag[kk] == 1:
-            para = reward_scal.get_para()
-            r_scal_para_queue.put(para)
             finish_flag[kk] = 2
             # 清除queue多余的数据
             while 1:
@@ -202,8 +206,7 @@ class Runner_thrd_env7d_2:
         r_scal_para_queue = Queue()
         buffer_queue = Queue()
         threads = []
-        list_shared_arr = [self.episode_length, self.gamma, self.gae_lambda, self.reward_stop_n,
-                           self.r_scal_para[0], self.r_scal_para[1], self.r_scal_para[2]]
+        list_shared_arr = [self.episode_length, self.gamma, self.gae_lambda, self.reward_stop_n]
         shared_array = Array('f', len(list_shared_arr))
         for i in range(len(list_shared_arr)):
             shared_array[i] = float(list_shared_arr[i])
@@ -216,15 +219,18 @@ class Runner_thrd_env7d_2:
 
         # 获取policy的参数
         param_stream_actor = io.BytesIO()
-        param_stream_critic = io.BytesIO()
         param_stream_actor.seek(0)
         torch.save(self.policy.actor.state_dict(), param_stream_actor)
         param_stream_actor.seek(0)
         policy_para_actor = param_stream_actor.getvalue()
+        param_stream_critic = io.BytesIO()
         param_stream_critic.seek(0)
         torch.save(self.policy.critic.state_dict(), param_stream_critic)
         param_stream_critic.seek(0)
         policy_para_critic = param_stream_critic.getvalue()
+        # reward_scal_para
+        for kk in range(self.threading):
+            r_scal_para_queue.put(self.r_scal_para)
 
         # 创建子进程
         for kk in range(self.threading):
@@ -270,20 +276,44 @@ class Runner_thrd_env7d_2:
             reward_epi = self.reward_epi0.value
             # 将参数传给子进程
             param_stream_actor = io.BytesIO()
-            param_stream_critic = io.BytesIO()
             param_stream_actor.seek(0)
             torch.save(self.policy.actor.state_dict(), param_stream_actor)
             param_stream_actor.seek(0)
             policy_para_actor = param_stream_actor.getvalue()
+            param_stream_critic = io.BytesIO()
             param_stream_critic.seek(0)
             torch.save(self.policy.critic.state_dict(), param_stream_critic)
             param_stream_critic.seek(0)
             policy_para_critic = param_stream_critic.getvalue()
+
+            # 更新reward_scal
+            n_old, m_old, s_old = self.r_scal_para[0], self.r_scal_para[1], self.r_scal_para[2]
+            if n_old < self.reward_stop_n:
+                n, m, s = n_old * 1, m_old * 1, s_old * 1
+                for kk in range(self.threading):
+                    r_scal_para_kk = r_scal_para_queue.get()
+                    # 和旧的联合
+                    n_kk, m_kk, s_kk = r_scal_para_kk[0], r_scal_para_kk[1], r_scal_para_kk[2]
+                    # 求单步的
+                    n_kk_single = n_kk - n_old
+                    m_kk_single = (n_kk * m_kk - n_old * m_old) / n_kk_single
+                    s_kk_single = ((n_kk * s_kk - n_old * (s_old + (m_kk - m_old) ** 2)) / n_kk_single
+                                   - (m_kk - m_kk_single) ** 2)
+                    # 联合
+                    n_new = n + n_kk_single
+                    m_new = (n * m + n_kk_single * m_kk_single) / n_new
+                    s_new = (n * (s + (m_new - m) ** 2) + n_kk_single * (
+                                s_kk_single + (m_new - m_kk_single) ** 2)) / n_new
+                    # 赋值
+                    n, m, s = n_new * 1, m_new * 1, s_new * 1
+                self.r_scal_para = [n, m, s]
+                for kk in range(self.threading):
+                    r_scal_para_queue.put(self.r_scal_para)
             for _ in range(self.threading):
                 policy_actor_queue.put(policy_para_actor)
                 policy_critic_queue.put(policy_para_critic)
             # 输出日志
-            self.log_epi(t_start, epi, reward_epi)
+            self.log_epi(t_start, epi, reward_epi, sum(value_losses) / len(value_losses))
             # 继续进程
             with lock:
                 for kk in range(self.threading):
@@ -292,7 +322,6 @@ class Runner_thrd_env7d_2:
                         stop_flag[kk] = 1
                     finish_flag[kk] = 0
 
-        self.r_scal_para = r_scal_para_queue.get()
         # 等待所有子进程发送信息完毕
         while 1:
             if not all([finish_flag[kk] == 2 for kk in range(self.threading)]):
@@ -333,12 +362,14 @@ class Runner_thrd_env7d_2:
         train_info += "共训练{:d}个循环，共执行{:d}个步长，总训练时间为：{:.0f}h:{:.0f}m:{:.0f}s，平均单循环时间：{:.3f}s\n".format(
             self.all_episode.value, self.all_step.value, hours, minutes, seconds, t_all / self.episodes
         )
+        train_info += "reward_scale_parameter: n = {:d}, m = {:.4f}, s = {:.4f}\n".format(
+            self.r_scal_para[0], self.r_scal_para[1], self.r_scal_para[2])
 
         print(train_info)
 
         return self.reward_list, self.value_loss_all, self.policy_loss_all, train_info
 
-    def log_epi(self, t_start, episode, reward_epi):
+    def log_epi(self, t_start, episode, reward_epi, value_loss_mean):
         episode = int(episode)
         self.time_save.append(t_start)
         episode = int(episode)
@@ -353,7 +384,8 @@ class Runner_thrd_env7d_2:
         formatted_predict_end_time = predict_end_time.strftime("%Y年%m月%d日 %H时%M分%S秒")
         formatted_now_time = datetime.now().strftime("%Y年%m月%d日 %H时%M分%S秒")
         if episode % 5 == 0:
-            print("Episode {}，奖励：{:.4f}，单步时间：{:.3f}s，预计剩余时间：{:.0f}h:{:.0f}m:{:.0f}s,"
-                  " 预计完成时间: {}, 当前时间: {}"
+            print("回合{}，奖励：{:.4f}，单步时间：{:.3f}s，预计剩余时间：{:.0f}h:{:.0f}m:{:.0f}s,"
+                  " 预计完成时间: {}, n={:.1e}, m={:.3f}, s={:.3f}, Vloss = {:.4f}"
                   .format(episode, reward_epi, t_epi, t_h, t_m, t_s,
-                          formatted_predict_end_time, formatted_now_time))
+                          formatted_predict_end_time, self.r_scal_para[0], self.r_scal_para[1], self.r_scal_para[2],
+                          value_loss_mean))
