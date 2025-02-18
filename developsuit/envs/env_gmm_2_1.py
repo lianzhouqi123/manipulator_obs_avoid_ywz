@@ -36,14 +36,14 @@ class Env(SingleArm7dObsAvoid):
         self.obstacle_arena.set_property(rdm_pos_range=self.rdm_pos_range, rdm_size_range=self.rdm_size_range)
 
     def reset(self, env_info=None):
+        x_min = self.target_range[0, 0]
+        y_min = self.target_range[1, 0]
+        z_min = self.target_range[2, 0]
+        x_range = self.target_range[0, 1] - x_min
+        y_range = self.target_range[1, 1] - y_min
+        z_range = self.target_range[2, 1] - z_min
         if env_info is None:
             super().init_env()
-            x_min = self.target_range[0, 0]
-            y_min = self.target_range[1, 0]
-            z_min = self.target_range[2, 0]
-            x_range = self.target_range[0, 1] - x_min
-            y_range = self.target_range[1, 1] - y_min
-            z_range = self.target_range[2, 1] - z_min
 
             good_target = False
             for ii in range(50):
@@ -68,6 +68,29 @@ class Env(SingleArm7dObsAvoid):
                         break
                 if good_target:
                     break
+        elif env_info == "edge":
+            self.target_end = (np.array([x_range, y_range, z_range]) * np.random.rand(3)
+                               + np.array([x_min, y_min, z_min]))
+            Aback = y_range * z_range
+            Aleft = x_range * z_range
+            Aright = x_range * z_range
+            Abottom = x_range * y_range
+            Aall = Aback + Aleft + Aright + Abottom
+            face_probs = [Aback / Aall, Aleft / Aall, Aright / Aall, Abottom / Aall]
+            face = np.random.choice([0, 1, 2, 3], p=face_probs)
+            if face == 0:
+                # back
+                self.target_end[0] = self.target_range[0, 1]
+            elif face == 1:
+                # left
+                self.target_end[1] = self.target_range[1, 1]
+            elif face == 2:
+                # right
+                self.target_end[1] = self.target_range[1, 0]
+            elif face == 3:
+                # bottom
+                self.target_end[2] = self.target_range[2, 0]
+
         else:
             env_info = env_info.reshape([-1])
             obs_pos_norm = env_info[3:6].reshape([-1, 3])
@@ -198,7 +221,7 @@ class Env(SingleArm7dObsAvoid):
         # 机器人关节角速度[7]
         arm_qvel = self.arm_qvel.reshape([-1]) / m.pi
         # 目标相对位置 [3] 相对于基座
-        target_pos = self.target_end.reshape([-1])
+        target_pos = self.goal_norm(self.target_end).reshape([-1])
         # 障碍物信息（圆柱体） [3 + 6d] 相对于基座
         dis_obs = np.min(np.linalg.norm(obstacle_pos, axis=1) - obstacle_size[:, 0])  # 相对于基座
         obs_info = []
@@ -206,19 +229,19 @@ class Env(SingleArm7dObsAvoid):
         if dis_obs > self.max_obs_dis:
             pos = - target_pos / np.linalg.norm(target_pos) * self.max_obs_dis
             obs_info.append(pos)
-            obs_info.append(0.01)
+            obs_info.append(0.03)
         else:
             obs_info.append(obs_pos_rel)
             obs_info.append(obstacle_size[0, 0])
 
-        obs_info = np.hstack(obs_info)
+        obs_info = self.obsinfo_norm(np.hstack(obs_info)).reshape([-1])
 
         observation = np.hstack((arm_qpos, arm_qvel, target_pos, obs_info))
 
         return observation.reshape([-1])
 
     def get_reward(self, test=False):
-        R_Is_Cnt = -15
+        R_Is_Cnt = -5
 
         # 到达奖励
         R_T, flag_arrive, dis_t = self.get_reward_arrive(test)
@@ -238,6 +261,8 @@ class Env(SingleArm7dObsAvoid):
         reward = R_T + R_obstacle + R_Cnt
         reward[flag_arrive] = R_T[flag_arrive]
 
+        reward /= 1
+
         return reward, flag_arrive, cnt
 
     def get_reward_arrive(self, test=False):
@@ -245,8 +270,8 @@ class Env(SingleArm7dObsAvoid):
             dis_min_t = 0.05
         else:
             dis_min_t = 0.02
-        R_Arrive = 15
-        c_T, c_T2, c_T3 = 3, 0, -4
+        R_Arrive = 5
+        c_T, c_T2, c_T3 = 3, 0, -1.5
 
         # 算每个follower的目标位置
         target_ref_end = self.target_end - self.arm_xpos
@@ -255,7 +280,7 @@ class Env(SingleArm7dObsAvoid):
         R_T = np.zeros([1])
         # self.dis_t_old - dis_t > 0
         logic1 = (self.dis_t_old - dis_t) > 0
-        R_T[logic1] = 100 * (self.dis_t_old - dis_t)[logic1]
+        R_T[logic1] = 30 * (self.dis_t_old - dis_t)[logic1]
         R_T[logic1] = np.clip(R_T[logic1], -1e6, 1)
         # self.dis_t_old - dis_t <= 0, dis_t_ii < delta
         logic2 = (self.dis_t_old - dis_t) <= 0
@@ -272,7 +297,7 @@ class Env(SingleArm7dObsAvoid):
 
     def get_reward_robot_obs(self):
         delta_o1, delta_o2, delta_o3 = 0.1, 0.3, 0.1
-        c_O = 1 / 2.5
+        c_O = 1 / 3
 
         # 障碍奖励
         dis_obstacle = np.min(self.obs_dis, keepdims=True)
