@@ -47,13 +47,13 @@ class Env(SingleArm7dObsAvoid):
             self.target_end = (np.array([x_range, y_range, z_range]) * np.random.rand(3)
                                + np.array([x_min, y_min, z_min]))
             for jj in range(10):
-                dis_obs = (np.linalg.norm(self.target_end - self.obstacle_pos, axis=1) - 0.4
+                dis_obs = (np.linalg.norm(self.target_end - self.obstacle_pos, axis=1) - 0.1
                            - self.obstacle_size[:, 0])
                 if np.min(dis_obs) < 0:
                     index = np.argmin(dis_obs)
                     self.target_end = ((self.target_end - self.obstacle_pos[index, :])
                                          / np.linalg.norm(self.target_end - self.obstacle_pos[index, :])
-                                         * (0.4 + self.obstacle_size[index, 0] + 1e-4)
+                                         * (0.1 + self.obstacle_size[index, 0] + 1e-4)
                                          + self.obstacle_pos[index, :]
                                        )
                 elif ((self.target_range[:, 0] < self.target_end).all()
@@ -83,6 +83,75 @@ class Env(SingleArm7dObsAvoid):
 
         return reward, done, terminate
 
+    def goal_norm(self, goal):
+        goal = goal.reshape([-1, 3])
+        if goal.shape[0] == 0:
+            return goal
+
+        goal_norm_x = ((goal[:, 0] * 2 - (self.goal_space[0, 0] + self.goal_space[0, 1])) /
+                       (self.goal_space[0, 1] - self.goal_space[0, 0])).reshape([-1, 1])
+        goal_norm_y = ((goal[:, 1] * 2 - (self.goal_space[1, 0] + self.goal_space[1, 1])) /
+                       (self.goal_space[1, 1] - self.goal_space[1, 0])).reshape([-1, 1])
+        goal_norm_z = ((goal[:, 2] * 2 - (self.goal_space[2, 0] + self.goal_space[2, 1])) /
+                       (self.goal_space[2, 1] - self.goal_space[2, 0])).reshape([-1, 1])
+
+        goal_norm = np.hstack((goal_norm_x, goal_norm_y, goal_norm_z))
+
+        return goal_norm
+
+    def goal_from_norm(self, goal_norm):
+        goal_norm = goal_norm.reshape([-1, 3])
+        if goal_norm.shape[0] == 0:
+            return goal_norm
+
+        goal_x = (goal_norm[:, 0] * (self.goal_space[0, 1] - self.goal_space[0, 0]) + (
+                    self.goal_space[0, 0] + self.goal_space[0, 1])).reshape([-1, 1]) / 2
+        goal_y = (goal_norm[:, 1] * (self.goal_space[1, 1] - self.goal_space[1, 0]) + (
+                    self.goal_space[1, 0] + self.goal_space[1, 1])).reshape([-1, 1]) / 2
+        goal_z = (goal_norm[:, 2] * (self.goal_space[2, 1] - self.goal_space[2, 0]) + (
+                    self.goal_space[2, 0] + self.goal_space[2, 1])).reshape([-1, 1]) / 2
+
+        goal = np.hstack((goal_x, goal_y, goal_z))
+
+        return goal
+
+    def obsinfo_norm(self, obsinfo):
+        # [[pos, size]...]
+        obsinfo = obsinfo.reshape([-1, 4])
+        if obsinfo.shape[0] == 0:
+            return obsinfo
+
+        obspos_norm_x = ((obsinfo[:, 0] * 2 - (self.rdm_pos_range[0, 0] + self.rdm_pos_range[0, 1])) /
+                         (self.rdm_pos_range[0, 1] - self.rdm_pos_range[0, 0])).reshape([-1, 1])
+        obspos_norm_y = ((obsinfo[:, 1] * 2 - (self.rdm_pos_range[1, 0] + self.rdm_pos_range[1, 1])) /
+                         (self.rdm_pos_range[1, 1] - self.rdm_pos_range[1, 0])).reshape([-1, 1])
+        obspos_norm_z = ((obsinfo[:, 2] * 2 - (self.rdm_pos_range[2, 0] + self.rdm_pos_range[2, 1])) /
+                         (self.rdm_pos_range[2, 1] - self.rdm_pos_range[2, 0])).reshape([-1, 1])
+        obssize_norm = ((obsinfo[:, 3] * 2 - (self.rdm_size_range[0, 0] + self.rdm_size_range[0, 1])) /
+                        (self.rdm_size_range[0, 1] - self.rdm_size_range[0, 0])).reshape([-1, 1])
+
+        goal_norm = np.hstack((obspos_norm_x, obspos_norm_y, obspos_norm_z, obssize_norm))
+
+        return goal_norm
+
+    def obsinfo_from_norm(self, obsinfo_norm):
+        obsinfo_norm = obsinfo_norm.reshape([-1, 4])
+        if obsinfo_norm.shape[0] == 0:
+            return obsinfo_norm
+
+        obspos_x = (obsinfo_norm[:, 0] * (self.rdm_pos_range[0, 1] - self.rdm_pos_range[0, 0]) + (
+                    self.rdm_pos_range[0, 0] + self.rdm_pos_range[0, 1])).reshape([-1, 1]) / 2
+        obspos_y = (obsinfo_norm[:, 1] * (self.rdm_pos_range[1, 1] - self.rdm_pos_range[1, 0]) + (
+                self.rdm_pos_range[1, 0] + self.rdm_pos_range[1, 1])).reshape([-1, 1]) / 2
+        obspos_z = (obsinfo_norm[:, 2] * (self.rdm_pos_range[2, 1] - self.rdm_pos_range[2, 0]) + (
+                self.rdm_pos_range[2, 0] + self.rdm_pos_range[2, 1])).reshape([-1, 1]) / 2
+        obssize = (obsinfo_norm[:, 0] * (self.rdm_size_range[0, 1] - self.rdm_size_range[0, 0]) + (
+                self.rdm_size_range[0, 0] + self.rdm_size_range[0, 1])).reshape([-1, 1]) / 2
+
+        obsinfo = np.hstack((obspos_x, obspos_y, obspos_z, obssize))
+
+        return obsinfo
+
     def get_obs(self):
         obstacle_pos = self.obstacle_pos
         obstacle_size = self.obstacle_size
@@ -91,7 +160,7 @@ class Env(SingleArm7dObsAvoid):
         # 机器人关节角速度[7]
         arm_qvel = self.arm_qvel.reshape([-1]) / m.pi
         # 目标相对位置 [3] 相对于基座
-        target_pos = self.target_end.reshape([-1])
+        target_pos = self.goal_norm(self.target_end).reshape([-1])
         # 障碍物信息（圆柱体） [3 + 6d] 相对于基座
         dis_obs = np.min(np.linalg.norm(obstacle_pos, axis=1) - obstacle_size[:, 0])  # 相对于基座
         obs_info = []
@@ -99,19 +168,19 @@ class Env(SingleArm7dObsAvoid):
         if dis_obs > self.max_obs_dis:
             pos = - target_pos / np.linalg.norm(target_pos) * self.max_obs_dis
             obs_info.append(pos)
-            obs_info.append(0.01)
+            obs_info.append(0.03)
         else:
             obs_info.append(obs_pos_rel)
             obs_info.append(obstacle_size[0, 0])
 
-        obs_info = np.hstack(obs_info)
+        obs_info = self.obsinfo_norm(np.hstack(obs_info)).reshape([-1])
 
         observation = np.hstack((arm_qpos, arm_qvel, target_pos, obs_info))
 
         return observation.reshape([-1])
 
     def get_reward(self, test=False):
-        R_Is_Cnt = -15
+        R_Is_Cnt = -5
 
         # 到达奖励
         R_T, flag_arrive, dis_t = self.get_reward_arrive(test)
@@ -136,8 +205,8 @@ class Env(SingleArm7dObsAvoid):
             dis_min_t = 0.05
         else:
             dis_min_t = 0.02
-        R_Arrive = 15
-        c_T, c_T2, c_T3 = 3, 0, -4
+        R_Arrive = 5
+        c_T, c_T2, c_T3 = 3, 0, -1.5
 
         # 算每个follower的目标位置
         target_ref_end = self.target_end - self.arm_xpos
@@ -146,7 +215,7 @@ class Env(SingleArm7dObsAvoid):
         R_T = np.zeros([1])
         # self.dis_t_old - dis_t > 0
         logic1 = (self.dis_t_old - dis_t) > 0
-        R_T[logic1] = 100 * (self.dis_t_old - dis_t)[logic1]
+        R_T[logic1] = 30 * (self.dis_t_old - dis_t)[logic1]
         R_T[logic1] = np.clip(R_T[logic1], -1e6, 1)
         # self.dis_t_old - dis_t <= 0, dis_t_ii < delta
         logic2 = (self.dis_t_old - dis_t) <= 0

@@ -68,29 +68,30 @@ class Env(SingleArm7dObsAvoid):
                         break
                 if good_target:
                     break
-        elif env_info == "edge":
-            self.target_end = (np.array([x_range, y_range, z_range]) * np.random.rand(3)
-                               + np.array([x_min, y_min, z_min]))
-            Aback = y_range * z_range
-            Aleft = x_range * z_range
-            Aright = x_range * z_range
-            Abottom = x_range * y_range
-            Aall = Aback + Aleft + Aright + Abottom
-            face_probs = [Aback / Aall, Aleft / Aall, Aright / Aall, Abottom / Aall]
-            face = np.random.choice([0, 1, 2, 3], p=face_probs)
-            if face == 0:
-                # back
-                self.target_end[0] = self.target_range[0, 1]
-            elif face == 1:
-                # left
-                self.target_end[1] = self.target_range[1, 1]
-            elif face == 2:
-                # right
-                self.target_end[1] = self.target_range[1, 0]
-            elif face == 3:
-                # bottom
-                self.target_end[2] = self.target_range[2, 0]
-
+        elif type(env_info) == str:
+            if env_info == "edge":
+                super().init_env()
+                self.target_end = (np.array([x_range, y_range, z_range]) * np.random.rand(3)
+                                   + np.array([x_min, y_min, z_min]))
+                Aback = y_range * z_range
+                Aleft = x_range * z_range
+                Aright = x_range * z_range
+                Abottom = x_range * y_range
+                Aall = Aback + Aleft + Aright + Abottom
+                face_probs = [Aback / Aall, Aleft / Aall, Aright / Aall, Abottom / Aall]
+                face = np.random.choice([0, 1, 2, 3], p=face_probs)
+                if face == 0:
+                    # back
+                    self.target_end[0] = self.target_range[0, 1]
+                elif face == 1:
+                    # left
+                    self.target_end[1] = self.target_range[1, 1]
+                elif face == 2:
+                    # right
+                    self.target_end[1] = self.target_range[1, 0]
+                elif face == 3:
+                    # bottom
+                    self.target_end[2] = self.target_range[2, 0]
         else:
             env_info = env_info.reshape([-1])
             obs_pos_norm = env_info[3:6].reshape([-1, 3])

@@ -4,7 +4,7 @@ from developsuit.DRL_utils.PPO.Policy import *
 from developsuit.DRL_utils.NN.nn1 import *
 from developsuit.DRL_utils.Buffer.buffer1 import Buffer
 from developsuit.DRL_utils.GMM.gmm import GMM_model
-from developsuit.DRL_utils.Buffer.buffer_gmm3 import Buffer_gmm3
+from developsuit.DRL_utils.Buffer.buffer_gmm4 import Buffer_gmm4
 from developsuit.DRL_utils.runner.runner_thrd_gmm.runner_gmm_env2_4 import Runner_gmm_env2_4 as Runner_use
 from developsuit.DRL_utils.runner.runner_thrd_gmm.runner_gmm_env2_4 import run
 from developsuit.envs.env_gmm_2_1 import Env
@@ -13,7 +13,7 @@ from developsuit.utils.utils import *
 from testfile.plot_reward_arm import plot_reward_arm
 from testfile.plot_value_loss import plot_value_loss
 
-# 新的环境
+# 用边缘随机，并消除相似目标位置
 # 注意修改runner中的env
 run_mode = "train"
 # run_mode = "test"
@@ -77,7 +77,7 @@ change_n_components = 200000
 n_fit_gmm = 20
 n_components_range = range(40, 41)
 
-ppo_epoch = 80
+ppo_epoch = 120
 data_chunk_length = 30
 threading = 10
 episodes = 30000
@@ -120,7 +120,7 @@ if run_mode == "train":
     buffer = Buffer()
 
     gmm_model = GMM_model()
-    buffer_gmm = Buffer_gmm3(env_create_info_size, half_DR, half_timestep, decay_halftime_DR, decay_rate_time,
+    buffer_gmm = Buffer_gmm4(env_create_info_size, half_DR, half_timestep, decay_halftime_DR, decay_rate_time,
                              buffer_save_1epi_max)
 
     runner = Runner_use(buffer, buffer_gmm, policy, gmm_model, threading, reward_stop_n,
