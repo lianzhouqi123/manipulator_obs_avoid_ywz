@@ -66,6 +66,7 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
                       "difficult_rate": [], }
         have_data = []
         gmm_data_list = []
+        gmm_done_list = []
         DR_list = []
 
         # 初始化环境
@@ -105,6 +106,7 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
                 epi_done = False
             dones = dones | epi_done
             dones = np.array([dones]).reshape([1, 1, 1])
+            gmm_done_list.append(dones.reshape([1]))
             env_cnt = env_cnt or cnt
             env_terminate = env_terminate or terminate
 
@@ -172,8 +174,38 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
         buffer_queue.put(buffer)
         if len(gmm_data_list) > 0:
             gmm_data_list = np.vstack(gmm_data_list)
+            gmm_done_list = np.vstack(gmm_done_list)[have_data]
             DR_list = np.vstack(DR_list)[have_data]
             # 筛掉过于相近的目标点
+            # 第一次done之前的
+            all_done = np.where(gmm_done_list)[0]
+            if all_done.shape[0] == 0:
+                first_done_data_list = np.array([])
+                first_done_dr_list = np.array([])
+            else:
+                first_done = np.where(gmm_done_list)[0][0]
+                first_done_data_list = gmm_data_list[0:first_done + 1]
+                first_done_dr_list = DR_list[0:first_done + 1]
+            ij = 0
+            max_ij = first_done_data_list.shape[0]
+            while first_done_data_list.shape[0] > 0:
+                buffer_gmm["data"].append(first_done_data_list[-1])
+                buffer_gmm["difficult_rate"].append(first_done_dr_list[-1])
+                goal1 = first_done_data_list[-1][0:3]
+                # 去除原始数组
+                dis_goal1 = np.linalg.norm(gmm_data_list[:, 0:3] - goal1, axis=1)
+                logic1 = dis_goal1 > goal_save_radius
+                gmm_data_list = gmm_data_list[logic1]
+                DR_list = DR_list[logic1]
+                # 去除first数组
+                dis_goal2 = np.linalg.norm(first_done_data_list[:, 0:3] - goal1, axis=1)
+                logic2 = dis_goal2 > goal_save_radius
+                first_done_data_list = first_done_data_list[logic2]
+                first_done_dr_list = first_done_dr_list[logic2]
+                ij += 1
+                # 死循环检测
+                if ij > max_ij:
+                    raise ValueError("死循环了")
             ij = 0
             max_ij = gmm_data_list.shape[0]
             while gmm_data_list.shape[0] > 0:

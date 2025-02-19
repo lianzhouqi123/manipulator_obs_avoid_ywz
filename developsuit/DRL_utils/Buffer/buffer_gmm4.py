@@ -55,6 +55,14 @@ class Buffer_gmm4:
         self.data = self.data[save_idx]
         self.difficult_rate = self.difficult_rate[save_idx]
 
+    def save(self, file):
+        np.save(f"{file}/gmm_data.npy", self.data)
+        np.save(f"{file}/gmm_dr.npy", self.difficult_rate)
+
+    def load(self, file):
+        self.data = np.load(f"{file}/gmm_data.npy")
+        self.difficult_rate = np.load(f"{file}/gmm_dr.npy")
+
     @property
     def data_num(self):
         return self.data.shape[0]

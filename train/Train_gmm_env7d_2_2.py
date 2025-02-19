@@ -1,5 +1,6 @@
 import csv
 import time
+import math as m
 from developsuit.DRL_utils.PPO.Policy import *
 from developsuit.DRL_utils.NN.nn1 import *
 from developsuit.DRL_utils.Buffer.buffer1 import Buffer
@@ -12,11 +13,12 @@ from developsuit.utils.log_train import *
 from developsuit.utils.utils import *
 from testfile.plot_reward_arm import plot_reward_arm
 from testfile.plot_value_loss import plot_value_loss
+from developsuit.DRL_utils.utils.MeadStd import *
 
 # 新的环境
 # 注意修改runner中的env
 run_mode = "train"
-# run_mode = "test"
+run_mode = "test"
 # run_mode = "test_difficult_stage"
 
 load_file_test = "../result/gmm/617/"
@@ -28,7 +30,7 @@ save_file = "../result/gmm/617/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
-show_mode = "no_show"
+# show_mode = "no_show"
 
 success_ratio_test = False
 # success_ratio_test = True
@@ -201,6 +203,8 @@ elif run_mode == "test":
             values_all = []
             rewards_all = []
             dones_all = []
+            reward_scal = RewardScaling([1], gamma, reward_stop_n)
+            reward_scal.set(n=reward_stop_n, mean=-0.54, S=m.sqrt(2.09))
 
         if env_reset_state == "gmm":
             env_create_info = gmm_model.sample(1).reshape([-1])
@@ -236,10 +240,12 @@ elif run_mode == "test":
                     values_all.append(values)
             # step
             reward, done, terminate, contact = env.step(actions, test=True)
-            reward_total += reward.mean()
             if cal_DR:
+                reward = reward.reshape([1])
+                reward = reward_scal(reward)
                 rewards_all.append(reward.reshape([]))
                 dones_all.append(done)
+            reward_total += reward.mean()
             if step == episode_length - 1:
                 done = True
             if cnt_done and done_stop and contact:

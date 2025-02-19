@@ -17,7 +17,7 @@ class Env(SingleArm7dObsAvoid):
         self.obs_critic_dim = self.obs_dim_robot
         self.arm_vel_max_step = np.array([0.01] * self.arm.num_joints)
         self.action_max = self.arm_vel_max_step
-        self.env_create_info_size = 3 + 4
+        self.env_create_info_size = 3 + 3
 
         self.max_obs_dis = 1.5  # 相对于基座
         # self.target_range = np.array([[0.5, 0.65], [-0.2, 0.2], [0.3, 0.6]])
@@ -97,7 +97,7 @@ class Env(SingleArm7dObsAvoid):
             obs_pos_norm = env_info[3:6].reshape([-1, 3])
             obs_pos = obs_pos_norm * (self.rdm_pos_range[:, 1] - self.rdm_pos_range[:, 0]) / 2 \
                       + (self.rdm_pos_range[:, 1] + self.rdm_pos_range[:, 0]) / 2
-            obs_size_norm = env_info[6:7].reshape([-1, 1])
+            obs_size_norm = (2 * np.random.rand(1) - 1).reshape([-1, 1])
             obs_size = obs_size_norm * (self.rdm_size_range[:, 1] - self.rdm_size_range[:, 0]) / 2 \
                        + (self.rdm_size_range[:, 1] + self.rdm_size_range[:, 0]) / 2
             super().init_env(obs_pos, obs_size)
@@ -131,10 +131,11 @@ class Env(SingleArm7dObsAvoid):
         obstacle_pos_norm = ((self.obstacle_pos[0] - (self.rdm_pos_range[:, 0] + self.rdm_pos_range[:, 1]) / 2) /
                              (self.rdm_pos_range[:, 1] - (
                                      self.rdm_pos_range[:, 0] + self.rdm_pos_range[:, 1]) / 2)).reshape([-1])
-        obstacle_size_norm = ((self.obstacle_size[0] - (self.rdm_size_range[:, 0] + self.rdm_size_range[:, 1]) / 2) /
-                              (self.rdm_size_range[:, 1] - (
-                                      self.rdm_size_range[:, 0] + self.rdm_size_range[:, 1]) / 2)).reshape([-1])
-        data = np.hstack((arm_xpos_norm, obstacle_pos_norm, obstacle_size_norm))
+        # obstacle_size_norm = ((self.obstacle_size[0] - (self.rdm_size_range[:, 0] + self.rdm_size_range[:, 1]) / 2) /
+        #                       (self.rdm_size_range[:, 1] - (
+        #                               self.rdm_size_range[:, 0] + self.rdm_size_range[:, 1]) / 2)).reshape([-1])
+        # data = np.hstack((arm_xpos_norm, obstacle_pos_norm, obstacle_size_norm))
+        data = np.hstack((arm_xpos_norm, obstacle_pos_norm))
 
         return data
 
@@ -186,6 +187,7 @@ class Env(SingleArm7dObsAvoid):
                         (self.rdm_size_range[0, 1] - self.rdm_size_range[0, 0])).reshape([-1, 1])
 
         goal_norm = np.hstack((obspos_norm_x, obspos_norm_y, obspos_norm_z, obssize_norm))
+        # goal_norm = np.hstack((obspos_norm_x, obspos_norm_y, obspos_norm_z))
 
         return goal_norm
 
@@ -204,6 +206,7 @@ class Env(SingleArm7dObsAvoid):
                 self.rdm_size_range[0, 0] + self.rdm_size_range[0, 1])).reshape([-1, 1]) / 2
 
         obsinfo = np.hstack((obspos_x, obspos_y, obspos_z, obssize))
+        # obsinfo = np.hstack((obspos_x, obspos_y, obspos_z))
 
         return obsinfo
 
@@ -242,7 +245,7 @@ class Env(SingleArm7dObsAvoid):
         return observation.reshape([-1])
 
     def get_reward(self, test=False):
-        R_Is_Cnt = -5
+        R_Is_Cnt = -10
 
         # 到达奖励
         R_T, flag_arrive, dis_t = self.get_reward_arrive(test)
@@ -262,7 +265,7 @@ class Env(SingleArm7dObsAvoid):
         reward = R_T + R_obstacle + R_Cnt
         reward[flag_arrive] = R_T[flag_arrive]
 
-        reward /= 1
+        reward /= 2
 
         return reward, flag_arrive, cnt
 
@@ -271,8 +274,8 @@ class Env(SingleArm7dObsAvoid):
             dis_min_t = 0.05
         else:
             dis_min_t = 0.02
-        R_Arrive = 5
-        c_T, c_T2, c_T3 = 3, 0, -1.5
+        R_Arrive = 10
+        c_T, c_T2, c_T3 = 3, 0, -2
 
         # 算每个follower的目标位置
         target_ref_end = self.target_end - self.arm_xpos
@@ -298,7 +301,7 @@ class Env(SingleArm7dObsAvoid):
 
     def get_reward_robot_obs(self):
         delta_o1, delta_o2, delta_o3 = 0.1, 0.3, 0.1
-        c_O = 1 / 3
+        c_O = 1 / 5
 
         # 障碍奖励
         dis_obstacle = np.min(self.obs_dis, keepdims=True)
