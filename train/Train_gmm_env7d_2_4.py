@@ -19,12 +19,12 @@ run_mode = "train"
 # run_mode = "test"
 # run_mode = "test_difficult_stage"
 
-load_file_test = "../result/gmm/618/"
+load_file_test = "../result/gmm/619/"
 
 load_file_train = "../result/gmm/614/"
 load_file_train = None
 
-save_file = "../result/gmm/618/"
+save_file = "../result/gmm/619/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
@@ -43,7 +43,7 @@ cal_DR = True
 
 env_reset_state = "random"
 # env_reset_state = "gmm"
-env_reset_state = "difficult_stage"
+# env_reset_state = "difficult_stage"
 
 if success_ratio_test:
     done_stop = True
@@ -81,7 +81,7 @@ ppo_epoch = 120
 data_chunk_length = 30
 threading = 10
 episodes = 30000
-episode_length = 400
+episode_length = 450
 
 env = Env(show_mode=show_mode)
 
@@ -222,7 +222,7 @@ elif run_mode == "test":
             env_create_info = np.hstack((goal_pos_norm, obsinfo_norm)).reshape([-1])
             env.reset(env_create_info)
         else:
-            env.reset()
+            env.reset("edge")
         reward_total = 0
         contact = False
         for step in range(episode_length):
