@@ -29,7 +29,7 @@ class Env(SingleArm7dObsAvoid):
         self.rdm_pos_range = np.array([[0.25, 0.65],
                                        [-0.4, 0.4],
                                        [0.30, 0.5], ])
-        self.rdm_size_range = np.array([[0.03, 0.08], ])
+        self.rdm_size_range = np.array([[0.03, 0.0301], ])
         self.obstacle_arena.set_property(rdm_pos_range=self.rdm_pos_range, rdm_size_range=self.rdm_size_range)
 
     def reset(self):
@@ -175,12 +175,12 @@ class Env(SingleArm7dObsAvoid):
 
         obs_info = self.obsinfo_norm(np.hstack(obs_info)).reshape([-1])
 
-        observation = np.hstack((arm_qpos, arm_qvel, target_pos, obs_info))
+        observation = np.hstack((arm_qpos, arm_qvel, target_pos, obs_info[0:3], np.array([0.0])))
 
         return observation.reshape([-1])
 
     def get_reward(self, test=False):
-        R_Is_Cnt = -5
+        R_Is_Cnt = -10
 
         # 到达奖励
         R_T, flag_arrive, dis_t = self.get_reward_arrive(test)
@@ -198,6 +198,8 @@ class Env(SingleArm7dObsAvoid):
         reward = R_T + R_obstacle + R_Cnt
         reward[flag_arrive] = R_T[flag_arrive]
 
+        reward /= 2
+
         return reward, flag_arrive
 
     def get_reward_arrive(self, test=False):
@@ -205,8 +207,8 @@ class Env(SingleArm7dObsAvoid):
             dis_min_t = 0.05
         else:
             dis_min_t = 0.02
-        R_Arrive = 5
-        c_T, c_T2, c_T3 = 3, 0, -1.5
+        R_Arrive = 10
+        c_T, c_T2, c_T3 = 3, 0, -2
 
         # 算每个follower的目标位置
         target_ref_end = self.target_end - self.arm_xpos
@@ -215,7 +217,7 @@ class Env(SingleArm7dObsAvoid):
         R_T = np.zeros([1])
         # self.dis_t_old - dis_t > 0
         logic1 = (self.dis_t_old - dis_t) > 0
-        R_T[logic1] = 30 * (self.dis_t_old - dis_t)[logic1]
+        R_T[logic1] = 100 * (self.dis_t_old - dis_t)[logic1]
         R_T[logic1] = np.clip(R_T[logic1], -1e6, 1)
         # self.dis_t_old - dis_t <= 0, dis_t_ii < delta
         logic2 = (self.dis_t_old - dis_t) <= 0
@@ -232,7 +234,7 @@ class Env(SingleArm7dObsAvoid):
 
     def get_reward_robot_obs(self):
         delta_o1, delta_o2, delta_o3 = 0.1, 0.3, 0.1
-        c_O = 1 / 3
+        c_O = 1 / 4
 
         # 障碍奖励
         dis_obstacle = np.min(self.obs_dis, keepdims=True)

@@ -9,10 +9,11 @@ from developsuit.envs.env7d_2 import Env
 from developsuit.utils.plot_utils import *
 from developsuit.utils.log_train import *
 from testfile.plot_reward_arm import plot_reward_arm
+from testfile.plot_value_loss import plot_value_loss
 
 # 注意修改runner中的env
 run_mode = "train"
-# run_mode = "test"
+run_mode = "test"
 
 load_file_test = "../result/7d/308/"
 
@@ -23,7 +24,7 @@ save_file = "../result/7d/308/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
-show_mode = "no_show"
+# show_mode = "no_show"
 
 success_ratio_test = False
 # success_ratio_test = True
@@ -52,11 +53,11 @@ gamma = 0.98
 gae_lambda = 0.95
 device = torch.device("cuda")
 
-ppo_epoch = 120
+ppo_epoch = 140
 data_chunk_length = 30
 threading = 10
 episodes = 30000
-episode_length = 400
+episode_length = 500
 
 env = Env(show_mode=show_mode)
 
@@ -91,7 +92,7 @@ if run_mode == "train":
     if not os.path.exists(save_file):
         os.mkdir(save_file)
 
-    (reward_list_robot, value_loss_list_robot, policy_loss_list_robot, train_info) = runner.run()
+    (reward_list, value_loss_list, policy_loss_list, train_info) = runner.run()
 
     ###########################################################
     # 存模型
@@ -99,8 +100,10 @@ if run_mode == "train":
     policy.save_net(save_file)
     with open('{}/reward.csv'.format(save_file), 'w', newline='') as f:
         writer = csv.writer(f)
-        writer.writerow(reward_list_robot)
-
+        writer.writerow(reward_list)
+    with open('{}/value_loss.csv'.format(save_file), 'w', newline='') as f:
+        writer = csv.writer(f)
+        writer.writerow(value_loss_list)
     ##########################################################
     # 画图
     fig_all = []
@@ -110,7 +113,10 @@ if run_mode == "train":
     fig_name = "Rewards"
     fig_all.append(fig)
     fig_name_all.append(fig_name)
-
+    fig = plot_value_loss(save_file, if_save=False, show_mode="no_show")
+    fig_name = "value_loss"
+    fig_all.append(fig)
+    fig_name_all.append(fig_name)
     ##########################################################
     # 生成日志
 
