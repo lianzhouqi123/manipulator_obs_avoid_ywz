@@ -16,7 +16,7 @@ from testfile.plot_value_loss import plot_value_loss
 # 用边缘随机，并消除相似目标位置
 # 注意修改runner中的env
 run_mode = "train"
-# run_mode = "test"
+run_mode = "test"
 # run_mode = "test_difficult_stage"
 
 load_file_test = "../result/gmm/619/"
@@ -28,7 +28,7 @@ save_file = "../result/gmm/619/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
-show_mode = "no_show"
+# show_mode = "no_show"
 
 success_ratio_test = False
 # success_ratio_test = True

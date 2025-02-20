@@ -13,7 +13,7 @@ from developsuit.utils.utils import *
 from testfile.plot_reward_arm import plot_reward_arm
 from testfile.plot_value_loss import plot_value_loss
 
-# 用边缘随机，并消除相似目标位置
+# 获取gmm样本用
 # 注意修改runner中的env
 run_mode = "train"
 # run_mode = "test"
