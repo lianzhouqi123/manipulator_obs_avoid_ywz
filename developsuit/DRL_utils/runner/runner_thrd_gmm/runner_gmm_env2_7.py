@@ -103,7 +103,7 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
                 epi_done = True
             else:
                 epi_done = False
-            dones = dones | epi_done
+            # dones = dones | epi_done
             dones = np.array([dones]).reshape([1, 1, 1])
             gmm_done_list.append(dones.reshape([1]))
             env_cnt = env_cnt or cnt

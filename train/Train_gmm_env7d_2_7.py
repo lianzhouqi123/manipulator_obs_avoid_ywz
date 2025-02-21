@@ -19,12 +19,12 @@ from developsuit.DRL_utils.utils.MeadStd import *
 run_mode = "train"
 # run_mode = "test"
 
-load_file_test = "../result/gmm/623/"
+load_file_test = "../result/gmm/624/"
 
 load_file_train = "../result/gmm/614/"
 load_file_train = None
 
-save_file = "../result/gmm/623/"
+save_file = "../result/gmm/624/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
@@ -35,16 +35,16 @@ success_ratio_test = False
 
 # 测试选项
 deterministic_test = False
-# deterministic_test = True
+deterministic_test = True
 done_stop = True
 done_sleep = True
-cnt_done = False
+cnt_done = True
 cal_DR = True
 
 env_reset_state = "random"
 # env_reset_state = "edge"
 # env_reset_state = "gmm"
-env_reset_state = "difficult_stage"
+# env_reset_state = "difficult_stage"
 
 if success_ratio_test:
     done_stop = True
@@ -67,7 +67,7 @@ good_sample_low_rate_start = 0.7
 good_sample_low_rate_end = -0.3
 good_sample_high_rate_start = 1.0
 good_sample_high_rate_end = -0.0
-pre_train_epoch = 2000
+pre_train_epoch = 5000
 explore_rate = 0.6
 goal_save_radius = 1e-3
 half_timestep = 400  # 回合数半衰期
@@ -81,7 +81,7 @@ n_components_range = range(30, 31)
 ppo_epoch = 140
 data_chunk_length = 30
 threading = 10
-episodes = 15000
+episodes = 25000
 episode_length = 500
 
 env = Env(show_mode=show_mode)
