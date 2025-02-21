@@ -13,8 +13,8 @@ class Arm_7dof:
         self.mjcf_model = self.mjcf_root
 
         self.joints = self.mjcf_root.find_all("joint")
-        geom_name = ["link0", "link1", "link2", "link3", "link4", "link5", "link6", "gripper"]
-        # geom_name = ["link3", "link4", "link5", "link6", "gripper"]
+        # geom_name = ["link0", "link1", "link2", "link3", "link4", "link5", "link6", "gripper"]
+        geom_name = ["link3", "link4", "link5", "link6", "gripper"]
         self.geoms = [self.mjcf_root.find("geom", name) for name in geom_name]
         self.eef_site = self.mjcf_root.find("site", "end_effector")
 

@@ -14,18 +14,21 @@ class Actor(nn.Module):
         super(Actor, self).__init__()
         self.device = device
         self.obs_dim = obs_dim
+        self.hidden_dim = 128
         self.act_dim = act_dim
         self.max_act = torch.tensor(max_act, device=self.device)
 
         self.dist = Normal(torch.tensor([1], dtype=torch.float32, device=self.device),
                            torch.tensor([1], dtype=torch.float32, device=self.device))
 
-        self.fc1 = nn.Linear(obs_dim, 256)
-        self.layernorm = nn.LayerNorm(256)
-        self.fc2 = nn.Linear(256, 256)
-        self.fc3 = nn.Linear(256, 256)
-        self.out = nn.Linear(256, self.act_dim)
-        self.out_log_std = nn.Linear(256, self.act_dim)
+        self.fc1 = nn.Linear(obs_dim, self.hidden_dim)
+        self.layernorm1 = nn.LayerNorm(self.hidden_dim)
+        self.fc2 = nn.Linear(self.hidden_dim, self.hidden_dim)
+        self.layernorm2 = nn.LayerNorm(self.hidden_dim)
+        self.fc3 = nn.Linear(self.hidden_dim, self.hidden_dim)
+        self.layernorm3 = nn.LayerNorm(self.hidden_dim)
+        self.out = nn.Linear(self.hidden_dim, self.act_dim)
+        self.out_log_std = nn.Linear(self.hidden_dim, self.act_dim)
 
         orthogonal_init(self.fc1, gain=1.0)
         orthogonal_init(self.fc2, gain=1.0)
@@ -38,9 +41,11 @@ class Actor(nn.Module):
     def forward(self, x, deterministic=False):
         # 向前
         x = F.relu(self.fc1(x))
-        x = self.layernorm(x)
+        x = self.layernorm1(x)
         x = F.relu(self.fc2(x))
-        x = torch.tanh(self.fc3(x))
+        x = self.layernorm2(x)
+        x = F.relu(self.fc3(x))
+        x = self.layernorm3(x)
         mu = self.out(x)
         log_std = self.out_log_std(x)
         log_std = torch.clamp(log_std, min=-20, max=2)
@@ -62,9 +67,11 @@ class Actor(nn.Module):
     def evaluate_actions(self, x, action):
         # 向前
         x = F.relu(self.fc1(x))
-        x = self.layernorm(x)
+        x = self.layernorm1(x)
         x = F.relu(self.fc2(x))
-        x = torch.tanh(self.fc3(x))
+        x = self.layernorm2(x)
+        x = F.relu(self.fc3(x))
+        x = self.layernorm3(x)
         mu = self.out(x)
         log_std = self.out_log_std(x)
         log_std = torch.clamp(log_std, min=-20, max=2)
@@ -84,11 +91,14 @@ class Critic(nn.Module):
     def __init__(self, critic_obs_dim, device):
         super(Critic, self).__init__()
         self.critic_obs_dim = critic_obs_dim
-        self.fc1 = nn.Linear(self.critic_obs_dim, 256)
-        self.layernorm = nn.LayerNorm(256)
-        self.fc2 = nn.Linear(256, 256)
-        self.fc3 = nn.Linear(256, 256)
-        self.out = nn.Linear(256, 1)
+        self.hidden_dim = 128
+        self.fc1 = nn.Linear(self.critic_obs_dim, self.hidden_dim)
+        self.layernorm1 = nn.LayerNorm(self.hidden_dim)
+        self.fc2 = nn.Linear(self.hidden_dim, self.hidden_dim)
+        self.layernorm2 = nn.LayerNorm(self.hidden_dim)
+        self.fc3 = nn.Linear(self.hidden_dim, self.hidden_dim)
+        self.layernorm3 = nn.LayerNorm(self.hidden_dim)
+        self.out = nn.Linear(self.hidden_dim, 1)
 
         orthogonal_init(self.fc1, gain=1.0)
         orthogonal_init(self.fc2, gain=1.0)
@@ -99,9 +109,11 @@ class Critic(nn.Module):
 
     def forward(self, x):
         x = F.relu(self.fc1(x))
-        x = self.layernorm(x)
+        x = self.layernorm1(x)
         x = F.relu(self.fc2(x))
+        x = self.layernorm2(x)
         x = F.relu(self.fc3(x))
+        x = self.layernorm3(x)
         x = self.out(x)
 
         return x

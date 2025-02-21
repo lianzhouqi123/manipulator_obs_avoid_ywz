@@ -19,12 +19,12 @@ from developsuit.DRL_utils.utils.MeadStd import *
 run_mode = "train"
 # run_mode = "test"
 
-load_file_test = "../result/gmm/622/"
+load_file_test = "../result/gmm/623/"
 
 load_file_train = "../result/gmm/614/"
 load_file_train = None
 
-save_file = "../result/gmm/622/"
+save_file = "../result/gmm/623/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
@@ -35,13 +35,14 @@ success_ratio_test = False
 
 # 测试选项
 deterministic_test = False
-deterministic_test = True
+# deterministic_test = True
 done_stop = True
 done_sleep = True
 cnt_done = False
 cal_DR = True
 
 env_reset_state = "random"
+# env_reset_state = "edge"
 # env_reset_state = "gmm"
 env_reset_state = "difficult_stage"
 
@@ -63,15 +64,15 @@ device = torch.device("cuda")
 
 buffer_save_1epi_max = 20
 good_sample_low_rate_start = 0.7
-good_sample_low_rate_end = -0.4
+good_sample_low_rate_end = -0.3
 good_sample_high_rate_start = 1.0
-good_sample_high_rate_end = -0.1
+good_sample_high_rate_end = -0.0
 pre_train_epoch = 2000
-explore_rate = 0.7
+explore_rate = 0.6
 goal_save_radius = 1e-3
 half_timestep = 400  # 回合数半衰期
 decay_rate_time = 0.5  # 半衰期时剩的量
-half_DR = 0.4  # 难度值半衰点
+half_DR = 0.3  # 难度值半衰点
 decay_halftime_DR = 5  # 半衰点半衰时长
 change_n_components = 200000
 n_fit_gmm = 20
@@ -206,7 +207,7 @@ elif run_mode == "test":
             rewards_all = []
             dones_all = []
             reward_scal = RewardScaling([1], gamma, reward_stop_n)
-            reward_scal.set(n=reward_stop_n, mean=-0.3626, S=1.1549)
+            reward_scal.set(n=reward_stop_n, mean=-0.3347, S = 0.9593)
 
         if env_reset_state == "gmm":
             env_create_info = gmm_model.sample(1).reshape([-1])
@@ -222,8 +223,10 @@ elif run_mode == "test":
             obsinfo_norm = np.clip(obsinfo_norm, -1., 1.)
             env_create_info = np.hstack((goal_pos_norm, obsinfo_norm)).reshape([-1])
             env.reset(env_create_info)
-        else:
+        elif env_reset_state == "edge":
             env.reset("edge")
+        else:
+            env.reset()
         reward_total = 0
         contact = False
         for step in range(episode_length):
