@@ -227,15 +227,15 @@ class Env(SingleArm7dObsAvoid):
         # 目标相对位置 [3] 相对于基座
         target_pos = self.goal_norm(self.target_end).reshape([-1])
         # 障碍物信息（圆柱体） [3 + 6d] 相对于基座
-        dis_obs = np.min(np.linalg.norm(obstacle_pos, axis=1) - obstacle_size[:, 0])  # 相对于基座
+        # dis_obs = np.min(np.linalg.norm(obstacle_pos, axis=1) - obstacle_size[:, 0])  # 相对于基座
         obs_info = []
         obs_pos_rel = obstacle_pos[0, :]  # 相对于基座
-        if dis_obs > self.max_obs_dis:
-            pos = - target_pos / np.linalg.norm(target_pos) * self.max_obs_dis
-            obs_info.append(pos)
-            # obs_info.append(0.03)
-        else:
-            obs_info.append(obs_pos_rel)
+        # if dis_obs > self.max_obs_dis:
+        #     pos = - target_pos / np.linalg.norm(target_pos) * self.max_obs_dis
+        #     obs_info.append(pos)
+        #     # obs_info.append(0.03)
+        # else:
+        obs_info.append(obs_pos_rel)
             # obs_info.append(obstacle_size[0, 0])
 
         obs_info = self.obsinfo_norm(np.hstack(obs_info)).reshape([-1])
@@ -275,7 +275,7 @@ class Env(SingleArm7dObsAvoid):
         else:
             dis_min_t = 0.02
         R_Arrive = 15
-        c_T, c_T2, c_T3 = 3, 0, -3
+        c_T, c_T2, c_T3 = 3, 0, -4
 
         # 算每个follower的目标位置
         target_ref_end = self.target_end - self.arm_xpos
