@@ -85,11 +85,11 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, kk, all_step, al
 
             # 运行环境，获得奖励，done
             rewards, dones, terminate, cnt = env.step(actions)
-            if i_step == episode_length - 1:
-                epi_done = True
-            else:
-                epi_done = False
-            dones = dones | epi_done
+            # if i_step == episode_length - 1:
+            #     epi_done = True
+            # else:
+            #     epi_done = False
+            # dones = dones | epi_done
             dones = np.array([dones]).reshape([1, 1, 1])
 
             # 存数据

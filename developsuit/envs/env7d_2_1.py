@@ -32,6 +32,8 @@ class Env(SingleArm7dObsAvoid):
         self.rdm_size_range = np.array([[0.03, 0.03], ])
         self.obstacle_arena.set_property(rdm_pos_range=self.rdm_pos_range, rdm_size_range=self.rdm_size_range)
 
+        self.obs_old = np.array([])
+
     def reset(self, env_info=None):
         x_min = self.target_range[0, 0]
         y_min = self.target_range[1, 0]
@@ -186,7 +188,7 @@ class Env(SingleArm7dObsAvoid):
 
     def get_obs(self):
         obstacle_pos = self.obstacle_pos
-        obstacle_size = self.obstacle_size
+        # obstacle_size = self.obstacle_size
         # 机器人关节角[7]
         arm_qpos = self.arm_qpos.reshape([-1]) / m.pi
         # 机器人关节角速度[7]
@@ -194,15 +196,15 @@ class Env(SingleArm7dObsAvoid):
         # 目标相对位置 [3] 相对于基座
         target_pos = self.goal_norm(self.target_end).reshape([-1])
         # 障碍物信息（圆柱体） [3 + 6d] 相对于基座
-        dis_obs = np.min(np.linalg.norm(obstacle_pos, axis=1) - obstacle_size[:, 0])  # 相对于基座
+        # dis_obs = np.min(np.linalg.norm(obstacle_pos, axis=1) - obstacle_size[:, 0])  # 相对于基座
         obs_info = []
         obs_pos_rel = obstacle_pos[0, :]  # 相对于基座
-        if dis_obs > self.max_obs_dis:
-            pos = - target_pos / np.linalg.norm(target_pos) * self.max_obs_dis
-            obs_info.append(pos)
-            # obs_info.append(0.03)
-        else:
-            obs_info.append(obs_pos_rel)
+        # if dis_obs > self.max_obs_dis:
+        #     pos = - target_pos / np.linalg.norm(target_pos) * self.max_obs_dis
+        #     obs_info.append(pos)
+        #     # obs_info.append(0.03)
+        # else:
+        obs_info.append(obs_pos_rel)
             # obs_info.append(obstacle_size[0, 0])
 
         obs_info = self.obsinfo_norm(np.hstack(obs_info)).reshape([-1])
@@ -212,7 +214,7 @@ class Env(SingleArm7dObsAvoid):
         return observation.reshape([-1])
 
     def get_reward(self, test=False):
-        R_Is_Cnt = -15
+        R_Is_Cnt = -10
 
         # 到达奖励
         R_T, flag_arrive, dis_t = self.get_reward_arrive(test)
@@ -241,7 +243,7 @@ class Env(SingleArm7dObsAvoid):
             dis_min_t = 0.05
         else:
             dis_min_t = 0.02
-        R_Arrive = 15
+        R_Arrive = 10
         c_T, c_T2, c_T3 = 3, 0, -3
 
         # 算每个follower的目标位置
