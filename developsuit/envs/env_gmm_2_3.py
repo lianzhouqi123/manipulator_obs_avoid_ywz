@@ -219,7 +219,7 @@ class Env(SingleArm7dObsAvoid):
 
     def get_obs(self):
         obstacle_pos = self.obstacle_pos
-        obstacle_size = self.obstacle_size
+        # obstacle_size = self.obstacle_size
         # 机器人关节角[7]
         arm_qpos = self.arm_qpos.reshape([-1]) / m.pi
         # 机器人关节角速度[7]
@@ -245,7 +245,7 @@ class Env(SingleArm7dObsAvoid):
         return observation.reshape([-1])
 
     def get_reward(self, test=False):
-        R_Is_Cnt = -15
+        R_Is_Cnt = -10
 
         # 到达奖励
         R_T, flag_arrive, dis_t = self.get_reward_arrive(test)
@@ -274,8 +274,8 @@ class Env(SingleArm7dObsAvoid):
             dis_min_t = 0.05
         else:
             dis_min_t = 0.02
-        R_Arrive = 15
-        c_T, c_T2, c_T3 = 3, 0, -4
+        R_Arrive = 10
+        c_T, c_T2, c_T3 = 3, 0, -3
 
         # 算每个follower的目标位置
         target_ref_end = self.target_end - self.arm_xpos
