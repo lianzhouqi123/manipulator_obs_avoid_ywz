@@ -88,7 +88,6 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
             # 计算robot动作
             with torch.no_grad():
                 policy.prep_rollout()
-                # policy.prep_training()
                 actions, action_log_probs, action_norms = policy.get_actions(obs, deterministic=False)
                 actions, action_log_probs, action_norms = \
                     _t2n(actions), _t2n(action_log_probs), _t2n(action_norms)

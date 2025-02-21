@@ -6,10 +6,10 @@ from developsuit.DRL_utils.Buffer.buffer1 import Buffer
 from developsuit.DRL_utils.runner.runner_thrd.runner_thrd_env7d_2 import Runner_thrd_env7d_2 as Runner_use
 from developsuit.DRL_utils.runner.runner_thrd.runner_thrd_env7d_2 import run
 from developsuit.envs.env7d_2 import Env
-from developsuit.utils.plot_utils import *
 from developsuit.utils.log_train import *
 from testfile.plot_reward_arm import plot_reward_arm
 from testfile.plot_value_loss import plot_value_loss
+from developsuit.DRL_utils.utils.MeadStd import *
 
 # 注意修改runner中的env
 run_mode = "train"
@@ -35,7 +35,7 @@ deterministic_test = True
 done_stop = True
 done_sleep = True
 cnt_done = False
-if_filter = True
+cal_DR = True
 
 if success_ratio_test:
     done_stop = True
@@ -146,6 +146,13 @@ elif run_mode == "test":
     dis_min_r_all = [0] * episodes
     success = 0
     for episode in range(episodes):
+        if cal_DR:
+            values_all = []
+            rewards_all = []
+            dones_all = []
+            reward_scal = RewardScaling([1], gamma, reward_stop_n)
+            reward_scal.set(n=reward_stop_n, mean=-0.3626, S=1.1549)
+
         env.reset()
         reward_total = 0
         contact = False
@@ -159,8 +166,16 @@ elif run_mode == "test":
                 policy.prep_rollout()
                 actions, _, _ = policy.get_actions(obs, deterministic=deterministic_test)
                 actions = actions.detach().cpu().numpy()
+                values = policy.get_values(obs).detach().cpu().numpy().reshape([])
+                if cal_DR:
+                    values_all.append(values)
             # step
             reward, done, terminate = env.step(actions, test=True)
+            if cal_DR:
+                reward = reward.reshape([1])
+                reward = reward_scal(reward)
+                rewards_all.append(reward.reshape([]))
+                dones_all.append(done)
             reward_total += reward.mean()
             if step == episode_length - 1:
                 done = True
@@ -185,6 +200,45 @@ elif run_mode == "test":
                     if done_sleep:
                         time.sleep(0.1)
                     break
+
+        if cal_DR:
+            obs_critic = np.expand_dims(np.expand_dims(env.get_obs(), axis=0), axis=0)
+            with torch.no_grad():
+                values = policy.get_values(obs_critic).detach().cpu().numpy().reshape([])
+                values_all.append(values)
+            values_all = np.array(values_all)
+            rewards_all = np.array(rewards_all)
+            dones_all = np.array(dones_all).reshape([-1])
+
+            # 计算 Q 值
+            gae_all = np.zeros(rewards_all.shape[0])
+            gae = 0
+            for step in reversed(range(rewards_all.shape[0])):
+                delta = rewards_all[step] + gamma * values_all[step + 1] * \
+                        (1 - dones_all[step]) - values_all[step]
+                if dones_all[step]:
+                    gae = 0
+                gae = delta + gamma * gae_lambda * gae
+                gae_all[step] = gae.reshape([])
+
+            # 计算 长期reward 值
+            reward_long_all = np.zeros(rewards_all.shape[0])
+            reward_long = 0
+            for step in reversed(range(rewards_all.shape[0])):
+                if dones_all[step]:
+                    reward_long = 0
+                reward_long = gamma * reward_long + rewards_all[step]
+                reward_long_all[step] = reward_long.reshape([])
+
+            # 计算gmm label
+            good_point = 0
+            bad_point = 0
+            for jj in range(gae_all.shape[0]):
+                if gae_all[jj] > 0 or dones_all[jj]:
+                    good_point += 1
+                else:
+                    bad_point += 1
+            diificult_rate = good_point / (good_point + bad_point)
 
         reward_pl[episode] = reward_total
         print("Episode {}，成功率：{:.2f}%，奖励：{}, cnt_robot: {}".format(

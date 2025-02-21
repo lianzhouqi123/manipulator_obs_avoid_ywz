@@ -12,12 +12,12 @@ from developsuit.utils.log_train import *
 from developsuit.utils.utils import *
 from testfile.plot_reward_arm import plot_reward_arm
 from testfile.plot_value_loss import plot_value_loss
+from developsuit.DRL_utils.utils.MeadStd import *
 
 # obssize改为常数，并从gmm和obs中去除，使用reward_long代替gae
 # 注意修改runner中的env
 run_mode = "train"
 # run_mode = "test"
-# run_mode = "test_difficult_stage"
 
 load_file_test = "../result/gmm/622/"
 
@@ -143,6 +143,7 @@ if run_mode == "train":
 
     ###########################################################
     # 存模型
+
     policy.save_net(save_file)
     gmm_model.save_model(save_file)
     with open('{}/reward.csv'.format(save_file), 'w', newline='') as f:
@@ -204,6 +205,8 @@ elif run_mode == "test":
             values_all = []
             rewards_all = []
             dones_all = []
+            reward_scal = RewardScaling([1], gamma, reward_stop_n)
+            reward_scal.set(n=reward_stop_n, mean=-0.3626, S=1.1549)
 
         if env_reset_state == "gmm":
             env_create_info = gmm_model.sample(1).reshape([-1])
@@ -232,15 +235,15 @@ elif run_mode == "test":
             with torch.no_grad():
                 actions, _, _ = policy.get_actions(obs, deterministic=deterministic_test)
                 actions = actions.detach().cpu().numpy()
-                values = policy.get_values(obs).detach().cpu().numpy().reshape([])
-                if cal_DR:
-                    values_all.append(values)
+
             # step
             reward, done, terminate, contact = env.step(actions, test=True)
-            reward_total += reward.mean()
             if cal_DR:
+                reward = reward.reshape([1])
+                reward = reward_scal(reward)
                 rewards_all.append(reward.reshape([]))
                 dones_all.append(done)
+            reward_total += reward.mean()
             if step == episode_length - 1:
                 done = True
             if cnt_done and done_stop and contact:
@@ -270,9 +273,9 @@ elif run_mode == "test":
                 values_all.append(values)
             values_all = np.array(values_all)
             rewards_all = np.array(rewards_all)
-            dones_all = np.array(dones_all)
+            dones_all = np.array(dones_all).reshape([-1])
 
-            # 计算 Q 值
+            # 计算 长期reward 值
             reward_long_all = np.zeros(rewards_all.shape[0])
             reward_long = 0.
             for step in reversed(range(rewards_all.shape[0])):
@@ -295,6 +298,3 @@ elif run_mode == "test":
         print("Episode {}，成功率：{:.2f}%，奖励：{}, cnt_robot: {}, DR: {}".format(
             episode, success / (episode + 1) * 100, reward_total, contact, diificult_rate))
     print("成功率为：{:.2f}%".format(success / episodes * 100))
-
-elif run_mode == "test_difficult_stage":
-    pass

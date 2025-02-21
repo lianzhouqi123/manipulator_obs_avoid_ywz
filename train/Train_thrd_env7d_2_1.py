@@ -1,28 +1,28 @@
 import csv
 import time
 from developsuit.DRL_utils.PPO.Policy import *
-from developsuit.DRL_utils.NN.nn1 import *
+from developsuit.DRL_utils.NN.nn2 import *
 from developsuit.DRL_utils.Buffer.buffer1 import Buffer
-from developsuit.DRL_utils.runner.runner_thrd.runner_env2_1_diff import Runner_env2_1_diff as Runner_use
-from developsuit.DRL_utils.runner.runner_thrd.runner_env2_1_diff import run
-from developsuit.envs.env_gmm_2_1 import Env
+from developsuit.DRL_utils.runner.runner_thrd.runner_thrd_env7d_2_1 import Runner_thrd_env7d_2_1 as Runner_use
+from developsuit.DRL_utils.runner.runner_thrd.runner_thrd_env7d_2_1 import run
+from developsuit.envs.env7d_2_1 import Env
 from developsuit.utils.log_train import *
 from developsuit.utils.utils import *
 from testfile.plot_reward_arm import plot_reward_arm
+from testfile.plot_value_loss import plot_value_loss
+from developsuit.DRL_utils.utils.MeadStd import *
 
-# 换了buffer3 选择性遗忘
 # 注意修改runner中的env
 run_mode = "train"
 run_mode = "test"
-# run_mode = "test_difficult_stage"
 
-# load_file_test = "../result/7d/602_diff/"
-load_file_test = "../result/7d/307/"
+load_file_test = "../result/7d/309/"
 
-load_file_train = "../result/7d/306/"
-# load_file_train = None
+load_file_train = "../result/7d/301/"
+load_file_train = None
 
-save_file = "../result/7d/602_diff/"
+save_file = "../result/7d/309/"
+save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
 # show_mode = "no_show"
@@ -36,11 +36,10 @@ deterministic_test = True
 done_stop = True
 done_sleep = True
 cnt_done = False
-if_filter = True
+cal_DR = True
 
 env_reset_state = "random"
-# env_reset_state = "gmm"
-# env_reset_state = "difficult_stage"
+env_reset_state = "difficult_stage"
 
 if success_ratio_test:
     done_stop = True
@@ -53,16 +52,16 @@ log_file_all = "../log/7d/"
 actor_lr = 1e-4
 critic_lr = 3e-4
 min_lr = 0
-reward_stop_n = 1e5
+reward_stop_n = 1e7
 gamma = 0.98
 gae_lambda = 0.95
 device = torch.device("cuda")
 
-ppo_epoch = 80
-data_chunk_length = 80
+ppo_epoch = 140
+data_chunk_length = 30
 threading = 10
-episodes = 10000
-episode_length = 600
+episodes = 15000
+episode_length = 500
 
 env = Env(show_mode=show_mode)
 
@@ -78,8 +77,6 @@ act_dim = env.action_dim_robot
 critic_obs_dim = env.obs_critic_dim
 max_act = env.action_max
 
-env_create_info_size = env.env_create_info_size
-
 actor = Actor(obs_dim, act_dim, max_act, device)
 critic = Critic(critic_obs_dim, device)
 policy = PPO(actor, critic, actor_lr, critic_lr, ppo_epoch, data_chunk_length, device)
@@ -88,9 +85,8 @@ if run_mode == "train":
     policy_create = (obs_dim, act_dim, max_act, critic_obs_dim,
                      actor_lr, critic_lr, ppo_epoch, data_chunk_length)
     buffer = Buffer()
-
-    runner = Runner_use(buffer, policy, threading, reward_stop_n, gamma, gae_lambda, min_lr,
-                        device, episodes, episode_length, policy_create)
+    runner = Runner_use(buffer, policy, threading, reward_stop_n, gamma, gae_lambda, min_lr, device,
+                 episodes, episode_length, policy_create)
 
     text_func = log_func(env, runner, other_func)
 
@@ -104,10 +100,14 @@ if run_mode == "train":
 
     ###########################################################
     # 存模型
+
     policy.save_net(save_file)
     with open('{}/reward.csv'.format(save_file), 'w', newline='') as f:
         writer = csv.writer(f)
         writer.writerow(reward_list)
+    with open('{}/value_loss.csv'.format(save_file), 'w', newline='') as f:
+        writer = csv.writer(f)
+        writer.writerow(value_loss_list)
     ##########################################################
     # 画图
     fig_all = []
@@ -115,6 +115,10 @@ if run_mode == "train":
 
     fig = plot_reward_arm(save_file, if_save=False, show_mode="no_show")
     fig_name = "rewards"
+    fig_all.append(fig)
+    fig_name_all.append(fig_name)
+    fig = plot_value_loss(save_file, if_save=False, show_mode="no_show")
+    fig_name = "value_loss"
     fig_all.append(fig)
     fig_name_all.append(fig_name)
     ##########################################################
@@ -147,17 +151,23 @@ elif run_mode == "test":
     reward_pl = [0] * episodes  # 记录每回合奖励总和
     dis_min_r_all = [0] * episodes
     success = 0
+    diificult_rate = None
     for episode in range(episodes):
+        if cal_DR:
+            values_all = []
+            rewards_all = []
+            dones_all = []
+            reward_scal = RewardScaling([1], gamma, reward_stop_n)
+            reward_scal.set(n=reward_stop_n, mean=-0.3626, S=1.1549)
+
         if env_reset_state == "difficult_stage":
             goal_pos_norm = np.random.rand(3) * 2 - 1
             goal_pos = env.goal_from_norm(goal_pos_norm)
-            cylinder_bottom_point = ((goal_pos - xpos_start) * 0.25 + xpos_start).reshape([-1])
-            cylinder_top_point = ((goal_pos - xpos_start) * 0.75 + xpos_start).reshape([-1])
+            cylinder_bottom_point = ((goal_pos - xpos_start) * 0.2 + xpos_start).reshape([-1])
+            cylinder_top_point = ((goal_pos - xpos_start) * 0.8 + xpos_start).reshape([-1])
             r = 0.15
             obs_pos = random_point_in_cylinder(cylinder_bottom_point, cylinder_top_point, r, num_points=1).reshape([-1])
-            obs_size = ((np.random.rand(1) * 2 - 1) * (env.rdm_size_range[0, 1] - env.rdm_size_range[0, 0]) + (
-                    env.rdm_size_range[0, 0] + env.rdm_size_range[0, 1])).reshape([-1]) / 2
-            obsinfo_norm = env.obsinfo_norm(np.hstack((obs_pos, obs_size))).reshape([-1])
+            obsinfo_norm = env.obsinfo_norm(obs_pos).reshape([-1])
             obsinfo_norm = np.clip(obsinfo_norm, -1., 1.)
             env_create_info = np.hstack((goal_pos_norm, obsinfo_norm)).reshape([-1])
             env.reset(env_create_info)
@@ -165,7 +175,6 @@ elif run_mode == "test":
             env.reset()
         reward_total = 0
         contact = False
-        good_env = False
         for step in range(episode_length):
             # 取robot观测
             obs = env.get_obs()
@@ -173,11 +182,16 @@ elif run_mode == "test":
 
             # 计算robot动作
             with torch.no_grad():
-                policy.prep_rollout()
                 actions, _, _ = policy.get_actions(obs, deterministic=deterministic_test)
                 actions = actions.detach().cpu().numpy()
+
             # step
             reward, done, terminate, contact = env.step(actions, test=True)
+            if cal_DR:
+                reward = reward.reshape([1])
+                reward = reward_scal(reward)
+                rewards_all.append(reward.reshape([]))
+                dones_all.append(done)
             reward_total += reward.mean()
             if step == episode_length - 1:
                 done = True
@@ -187,9 +201,6 @@ elif run_mode == "test":
                     time.sleep(0.1)
                 break
             if done:
-                # if good_sample_low_rate < env.difficult_state_count / (
-                #         env.easy_state_count + env.difficult_state_count) < good_sample_high_rate:
-                #     good_env = True
                 if contact:
                     print("Cnt =_=!")
                 else:
@@ -204,10 +215,35 @@ elif run_mode == "test":
                         time.sleep(0.1)
                     break
 
-        reward_pl[episode] = reward_total
-        print("Episode {}，成功率：{:.2f}%，奖励：{}, cnt_robot: {}, good_env: {}".format(
-            episode, success / (episode + 1) * 100, reward_total, contact, good_env))
-    print("成功率为：{:.2f}%".format(success / episodes * 100))
+        if cal_DR:
+            obs_critic = np.expand_dims(np.expand_dims(env.get_obs(), axis=0), axis=0)
+            with torch.no_grad():
+                values = policy.get_values(obs_critic).detach().cpu().numpy().reshape([])
+                values_all.append(values)
+            values_all = np.array(values_all)
+            rewards_all = np.array(rewards_all)
+            dones_all = np.array(dones_all).reshape([-1])
 
-elif run_mode == "test_difficult_stage":
-    pass
+            # 计算 长期reward 值
+            reward_long_all = np.zeros(rewards_all.shape[0])
+            reward_long = 0.
+            for step in reversed(range(rewards_all.shape[0])):
+                if dones_all[step]:
+                    reward_long = 0.
+                reward_long = gamma * reward_long + rewards_all[step].reshape([])
+                reward_long_all[step] = reward_long.reshape([])
+
+            # 计算gmm label
+            good_point = 0
+            bad_point = 0
+            for jj in range(reward_long_all.shape[0]):
+                if reward_long_all[jj] > 0 or dones_all[jj]:
+                    good_point += 1
+                else:
+                    bad_point += 1
+            diificult_rate = good_point / (good_point + bad_point)
+
+        reward_pl[episode] = reward_total
+        print("Episode {}，成功率：{:.2f}%，奖励：{}, cnt_robot: {}, DR: {}".format(
+            episode, success / (episode + 1) * 100, reward_total, contact, diificult_rate))
+    print("成功率为：{:.2f}%".format(success / episodes * 100))
