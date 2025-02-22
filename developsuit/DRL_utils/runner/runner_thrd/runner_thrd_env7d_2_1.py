@@ -261,7 +261,7 @@ class Runner_thrd_env7d_2_1:
 
             # 放入buffer
             self.buffer.insert(buffer_all)
-            # 训练
+            # 训练policy
             self.policy.prep_training()
             value_losses, policy_losses = self.policy.train(self.buffer, same_length=True)
             self.policy.prep_rollout()

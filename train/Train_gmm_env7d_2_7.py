@@ -14,17 +14,17 @@ from testfile.plot_reward_arm import plot_reward_arm
 from testfile.plot_value_loss import plot_value_loss
 from developsuit.DRL_utils.utils.MeadStd import *
 
-# obssize改为常数，并从gmm和obs中去除，使用reward_long代替gae
+# obssize改为常数，并从gmm和obs中去除，使用reward_long代替gae, 改了franka的阻尼
 # 注意修改runner中的env
 run_mode = "train"
 # run_mode = "test"
 
-load_file_test = "../result/gmm/624/"
+load_file_test = "../result/gmm/625/"
 
 load_file_train = "../result/gmm/614/"
 load_file_train = None
 
-save_file = "../result/gmm/624/"
+save_file = "../result/gmm/625/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
@@ -42,8 +42,8 @@ cnt_done = True
 cal_DR = True
 
 env_reset_state = "random"
-# env_reset_state = "edge"
-# env_reset_state = "gmm"
+env_reset_state = "edge"
+env_reset_state = "gmm"
 # env_reset_state = "difficult_stage"
 
 if success_ratio_test:
@@ -64,11 +64,12 @@ device = torch.device("cuda")
 
 buffer_save_1epi_max = 20
 good_sample_low_rate_start = 0.7
-good_sample_low_rate_end = -0.3
+good_sample_low_rate_end = 0.0
 good_sample_high_rate_start = 1.0
-good_sample_high_rate_end = -0.0
-pre_train_epoch = 5000
-explore_rate = 0.6
+good_sample_high_rate_end = 0.3
+pre_train_epoch = 15000
+explore_rate = 0.5
+explore_rate_pre = 0.7
 goal_save_radius = 1e-3
 half_timestep = 400  # 回合数半衰期
 decay_rate_time = 0.5  # 半衰期时剩的量
@@ -89,7 +90,7 @@ env = Env(show_mode=show_mode)
 param_train = {"threading": threading, "episodes": episodes, "episode_length": episode_length,
                "actor_lr": actor_lr, "critic_lr": critic_lr, "min_lr": min_lr, "data_chunk_length": data_chunk_length,
                "gamma": gamma, "gae_lambda": gae_lambda, "ppo_epoch": ppo_epoch,
-               "n_fit_gmm": n_fit_gmm, "explore_rate": explore_rate,
+               "n_fit_gmm": n_fit_gmm, "explore_rate": explore_rate, "explore_rate_pre": explore_rate_pre,
                "change_n_components": change_n_components, "n_components_range": n_components_range,
                "good_sample_low_rate_start": good_sample_low_rate_start,
                "good_sample_low_rate_end": good_sample_low_rate_end,
@@ -126,7 +127,7 @@ if run_mode == "train":
 
     runner = Runner_use(buffer, buffer_gmm, policy, gmm_model, threading, reward_stop_n,
                         gamma, gae_lambda, min_lr,
-                        device, change_n_components, n_components_range, n_fit_gmm, explore_rate,
+                        device, change_n_components, n_components_range, n_fit_gmm, explore_rate, explore_rate_pre,
                         good_sample_low_rate_start, good_sample_low_rate_end,
                         good_sample_high_rate_start, good_sample_high_rate_end,
                         episodes, episode_length, policy_create, pre_train_epoch, goal_save_radius)
