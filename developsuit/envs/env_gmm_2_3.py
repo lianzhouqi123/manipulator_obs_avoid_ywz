@@ -34,6 +34,8 @@ class Env(SingleArm7dObsAvoid):
                                        [0.30, 0.5], ])
         self.rdm_size_range = np.array([[0.03, 0.03], ])
         self.obstacle_arena.set_property(rdm_pos_range=self.rdm_pos_range, rdm_size_range=self.rdm_size_range)
+        self.add_space(self.goal_space, color=np.array([0.0, 0.0, 0.5]), alpha=0.1)
+        self.add_space(self.rdm_pos_range, color=np.array([0.0, 0.5, 0.0]), alpha=0.1)
 
     def reset(self, env_info=None):
         x_min = self.target_range[0, 0]
@@ -216,6 +218,24 @@ class Env(SingleArm7dObsAvoid):
             return True
         else:
             return False
+
+    def add_space(self, space, color, alpha):
+        space = space.reshape([3, 2])
+        pos = np.mean(space, axis=1)
+        size = space[:, 1] - pos
+        color = color.reshape([3])
+
+        space = self._arena.mjcf_model.worldbody.add("body", mocap=True)
+        space.add(
+            "geom",
+            type="box",
+            size=[size[0], size[1], size[2]],
+            rgba=[color[0], color[1], color[2], alpha],
+            conaffinity=0,
+            contype=0,
+            pos=[pos[0], pos[1], pos[2]],
+            quat=[1, 0, 0, 0],
+        )
 
     def get_obs(self):
         obstacle_pos = self.obstacle_pos

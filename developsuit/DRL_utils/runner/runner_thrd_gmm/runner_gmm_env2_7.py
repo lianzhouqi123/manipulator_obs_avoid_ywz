@@ -38,7 +38,6 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
     reward_scal = RewardScaling([1, 1, 1], gamma, reward_stop_n)
     n = 0
 
-    i_train = 0
     while 1:
         # 加载模型参数
         para = io.BytesIO(policy_actor_queue.get())
@@ -99,10 +98,10 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
 
             # 运行环境，获得奖励，done
             rewards, dones, terminate, cnt = env.step(actions)
-            if i_step == episode_length - 1:
-                epi_done = True
-            else:
-                epi_done = False
+            # if i_step == episode_length - 1:
+            #     epi_done = True
+            # else:
+            #     epi_done = False
             # dones = dones | epi_done
             dones = np.array([dones]).reshape([1, 1, 1])
             gmm_done_list.append(dones.reshape([1]))
@@ -233,8 +232,6 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
         if kk == 0:
             reward_epi0.value = reward_epi
 
-        i_train += 1
-
         # 传递reward_scal
         if n < reward_stop_n:
             para = reward_scal.get_para()
@@ -271,6 +268,7 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
 class Runner_gmm_env2_7:
     def __init__(self, buffer, buffer_gmm, policy, gmm_model, threading, reward_stop_n,
                  gamma, gae_lambda, min_lr, device, change_n_components, n_components_range, n_fit_gmm, explore_rate,
+                 explore_rate_pre,
                  good_sample_low_rate_start, good_sample_low_rate_end,
                  good_sample_high_rate_start, good_sample_high_rate_end,
                  episodes, episode_length, policy_create, pre_train_epoch, goal_save_radius):
@@ -295,6 +293,7 @@ class Runner_gmm_env2_7:
         self.n_components_range = n_components_range
         self.n_fit_gmm = n_fit_gmm
         self.explore_rate = explore_rate
+        self.explore_rate_pre = explore_rate_pre
         self.good_sample_low_rate = 0.0
         self.good_sample_high_rate = 0.0
         self.good_sample_low_rate_start = good_sample_low_rate_start
@@ -387,13 +386,6 @@ class Runner_gmm_env2_7:
             # 取数据
             buffer_all = []
             buffer_gmm_all = []
-            # 如果全成功或失败则给坏标签(先不使用)
-            all_env_success = []
-            for kk in range(self.threading):
-                env_success = env_success_queue.get()
-                all_env_success.append(env_success)
-            all_env_success = all(all_env_success) or sum(all_env_success) == 0
-
             for kk in range(self.threading):
                 buffer = buffer_queue.get()
                 buffer_all.append(buffer)
@@ -472,8 +464,12 @@ class Runner_gmm_env2_7:
                     else:
                         env_info_queue.put("edge")
             else:
+                episino = np.random.rand(self.threading)
                 for ii in range(self.threading):
-                    env_info_queue.put("edge")
+                    if episino[ii] > self.explore_rate_pre:
+                        env_info_queue.put("edge")
+                    else:
+                        env_info_queue.put(None)
 
             for _ in range(self.threading):
                 policy_actor_queue.put(policy_para_actor)
