@@ -5,8 +5,8 @@ from developsuit.DRL_utils.NN.nn2 import *
 from developsuit.DRL_utils.Buffer.buffer1 import Buffer
 from developsuit.DRL_utils.GMM.gmm import GMM_model
 from developsuit.DRL_utils.Buffer.buffer_gmm4 import Buffer_gmm4
-from developsuit.DRL_utils.runner.runner_thrd_gmm.runner_gmm_env2_8 import Runner_gmm_env2_8 as Runner_use
-from developsuit.DRL_utils.runner.runner_thrd_gmm.runner_gmm_env2_8 import run
+from developsuit.DRL_utils.runner.runner_thrd_gmm.runner_gmm_env2_7 import Runner_gmm_env2_7 as Runner_use
+from developsuit.DRL_utils.runner.runner_thrd_gmm.runner_gmm_env2_7 import run
 from developsuit.envs.env_gmm_2_3 import Env
 from developsuit.utils.log_train import *
 from developsuit.utils.utils import *
@@ -14,7 +14,7 @@ from testfile.plot_reward_arm import plot_reward_arm
 from testfile.plot_value_loss import plot_value_loss
 from developsuit.DRL_utils.utils.MeadStd import *
 
-# obssize改为常数，并从gmm和obs中去除，使用reward_long代替gae, 改了franka的阻尼
+# 不同学习率
 # 注意修改runner中的env
 run_mode = "train"
 # run_mode = "test"
@@ -67,8 +67,8 @@ good_sample_low_rate_start = 0.7
 good_sample_low_rate_end = 0.0
 good_sample_high_rate_start = 1.0
 good_sample_high_rate_end = 0.3
-pre_train_epoch = 15000
-explore_rate = 0.5
+pre_train_epoch = 20000
+explore_rate = 0.4
 explore_rate_pre = 0.7
 goal_save_radius = 1e-3
 half_timestep = 400  # 回合数半衰期
@@ -80,9 +80,9 @@ n_fit_gmm = 20
 n_components_range = range(30, 31)
 
 ppo_epoch = 140
-data_chunk_length = 30
+data_chunk_length = 40
 threading = 10
-episodes = 25000
+episodes = 30000
 episode_length = 500
 
 env = Env(show_mode=show_mode)

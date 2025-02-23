@@ -71,8 +71,8 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
         # 初始化环境
         env_create_info = env_info_queue.get()
         env.reset(env_create_info)
-        env_cnt = False
-        env_terminate = False
+        # env_cnt = False
+        # env_terminate = False
 
         with lock:
             all_episode.value = all_episode.value + 1
@@ -105,8 +105,8 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
             # dones = dones | epi_done
             dones = np.array([dones]).reshape([1, 1, 1])
             gmm_done_list.append(dones.reshape([1]))
-            env_cnt = env_cnt or cnt
-            env_terminate = env_terminate or terminate
+            # env_cnt = env_cnt or cnt
+            # env_terminate = env_terminate or terminate
 
             # 存数据
             rewards = rewards.reshape([1, 1, 1])
@@ -133,10 +133,10 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
             # if dones[0, 0, 0]:
             #     break
 
-        if not env_cnt and env_terminate:
-            env_success_queue.put(True)
-        else:
-            env_success_queue.put(False)
+        # if not env_cnt and env_terminate:
+        #     env_success_queue.put(True)
+        # else:
+        #     env_success_queue.put(False)
 
         # 计算return
         # 计算T+1的value
@@ -464,7 +464,8 @@ class Runner_gmm_env2_8:
                     else:
                         env_info_queue.put("edge")
             else:
-                env_info_queue.put("edge")
+                for ii in range(self.threading):
+                    env_info_queue.put("edge")
                 # episino = np.random.rand(self.threading)
                 # for ii in range(self.threading):
                 #     if episino[ii] > self.explore_rate_pre:
@@ -511,6 +512,11 @@ class Runner_gmm_env2_8:
         while 1:
             try:
                 garbage = env_info_queue.get_nowait()
+            except queues.Empty:
+                break
+        while 1:
+            try:
+                garbage = env_success_queue.get_nowait()
             except queues.Empty:
                 break
         # 确保清除所有内存后，再关闭子进程
