@@ -16,12 +16,12 @@ from developsuit.DRL_utils.utils.MeadStd import *
 run_mode = "train"
 # run_mode = "test"
 
-load_file_test = "../result/7d/312/"
+load_file_test = "../result/7d/313/"
 
 load_file_train = "../result/7d/301/"
 load_file_train = None
 
-save_file = "../result/7d/312/"
+save_file = "../result/7d/313/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
@@ -49,8 +49,8 @@ if success_ratio_test:
 
 log_file_all = "../log/7d/"
 ###########################################################
-actor_lr = 1e-4
-critic_lr = 3e-4
+actor_lr = 3e-4
+critic_lr = 9e-4
 min_lr = 0
 reward_stop_n = 1e7
 gamma = 0.98
@@ -58,9 +58,9 @@ gae_lambda = 0.95
 device = torch.device("cuda")
 
 ppo_epoch = 140
-data_chunk_length = 30
+data_chunk_length = 40
 threading = 10
-episodes = 25000
+episodes = 30000
 episode_length = 500
 
 env = Env(show_mode=show_mode)
