@@ -3,13 +3,13 @@ from datetime import timedelta
 from multiprocessing import Lock, Value, Process
 import time
 from developsuit.DRL_utils.PPO.Policy import *
-from developsuit.DRL_utils.NN.nn1 import *
-from developsuit.envs.env_gmm_2_1 import Env as TestEnv
+from developsuit.DRL_utils.NN.nn2 import *
+from developsuit.envs.env_gmm_2_3 import Env as TestEnv
 from developsuit.DRL_utils.GMM.gmm import GMM_model
 from developsuit.utils.utils import *
 from developsuit.utils.log_train import *
 
-load_file_test = "../result/gmm/616/"
+load_file_test = "../result/gmm/625/"
 # load_file_test = "../result/7d/307/"
 log_file_all = "../log/test_thrd_gmm/"
 show_mode = "no_show"
@@ -19,18 +19,18 @@ success_ratio_test = True
 
 threading = 20
 test_episodes = 50
-episode_length = 600
+episode_length = 500
 
 # 测试选项
 deterministic_test = False
 deterministic_test = True
 done_stop = True
 done_sleep = True
-cnt_done = False
+cnt_done = True
 
 env_reset_state = "random"
-# env_reset_state = "gmm"
-# env_reset_state = "difficult_stage"
+env_reset_state = "gmm"
+env_reset_state = "difficult_stage"
 
 if success_ratio_test:
     cnt_done = True
@@ -82,9 +82,7 @@ def env_test(episodes, all_episode0, all_success0, k, seed0):
             cylinder_top_point = ((goal_pos - xpos_start) * 0.8 + xpos_start).reshape([-1])
             r = 0.15
             obs_pos = random_point_in_cylinder(cylinder_bottom_point, cylinder_top_point, r, num_points=1).reshape([-1])
-            obs_size = ((np.random.rand(1) * 2 - 1) * (env.rdm_size_range[0, 1] - env.rdm_size_range[0, 0]) + (
-                    env.rdm_size_range[0, 0] + env.rdm_size_range[0, 1])).reshape([-1]) / 2
-            obsinfo_norm = env.obsinfo_norm(np.hstack((obs_pos, obs_size))).reshape([-1])
+            obsinfo_norm = env.obsinfo_norm(obs_pos).reshape([-1])
             obsinfo_norm = np.clip(obsinfo_norm, -1., 1.)
             env_create_info = np.hstack((goal_pos_norm, obsinfo_norm)).reshape([-1])
             env.reset(env_create_info)

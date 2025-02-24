@@ -462,16 +462,17 @@ class Runner_gmm_env2_8:
                         gmm_envinfo = gmm_envinfo[1:]
                         env_info_queue.put(env_create_info)
                     else:
-                        env_info_queue.put("edge")
+                        # env_info_queue.put("edge")
+                        env_info_queue.put(None)
             else:
-                for ii in range(self.threading):
-                    env_info_queue.put("edge")
-                # episino = np.random.rand(self.threading)
                 # for ii in range(self.threading):
-                #     if episino[ii] > self.explore_rate_pre:
-                #         env_info_queue.put("edge")
-                #     else:
-                #         env_info_queue.put(None)
+                #     env_info_queue.put("edge")
+                episino = np.random.rand(self.threading)
+                for ii in range(self.threading):
+                    if episino[ii] > self.explore_rate_pre:
+                        env_info_queue.put("edge")
+                    else:
+                        env_info_queue.put(None)
 
             for _ in range(self.threading):
                 policy_actor_queue.put(policy_para_actor)
