@@ -462,7 +462,8 @@ class Runner_gmm_env2_7:
                         gmm_envinfo = gmm_envinfo[1:]
                         env_info_queue.put(env_create_info)
                     else:
-                        env_info_queue.put("edge")
+                        # env_info_queue.put("edge")
+                        env_info_queue.put(None)
             else:
                 episino = np.random.rand(self.threading)
                 for ii in range(self.threading):

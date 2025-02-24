@@ -14,17 +14,17 @@ from testfile.plot_reward_arm import plot_reward_arm
 from testfile.plot_value_loss import plot_value_loss
 from developsuit.DRL_utils.utils.MeadStd import *
 
-# 不同学习率
+# 不同franka阻尼
 # 注意修改runner中的env
 run_mode = "train"
 # run_mode = "test"
 
-load_file_test = "../result/gmm/626/"
+load_file_test = "../result/gmm/628/"
 
 load_file_train = "../result/gmm/614/"
 load_file_train = None
 
-save_file = "../result/gmm/626/"
+save_file = "../result/gmm/628/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
@@ -54,8 +54,8 @@ if success_ratio_test:
 
 log_file_all = "../log/gmm/"
 ###########################################################
-actor_lr = 1e-4
-critic_lr = 3e-4
+actor_lr = 3e-4
+critic_lr = 9e-4
 min_lr = 0
 reward_stop_n = 1e7
 gamma = 0.98
