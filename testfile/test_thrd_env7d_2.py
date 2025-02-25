@@ -30,7 +30,7 @@ cnt_done = True
 
 env_reset_state = "random"
 # env_reset_state = "gmm"
-env_reset_state = "difficult_stage"
+# env_reset_state = "difficult_stage"
 
 if success_ratio_test:
     cnt_done = True
@@ -156,6 +156,9 @@ def log_test(log_file0, file_name, info0, env0):
 
     # 加入训练日志
     text += info0
+
+    text += "\n"
+    text += "load_file_test: " + load_file_test
 
     # 环境函数
     text += "环境\n\n"

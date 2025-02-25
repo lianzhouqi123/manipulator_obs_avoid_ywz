@@ -19,12 +19,12 @@ from developsuit.DRL_utils.utils.MeadStd import *
 run_mode = "train"
 # run_mode = "test"
 
-load_file_test = "../result/gmm/627/"
+load_file_test = "../result/gmm/629/"
 
 load_file_train = "../result/gmm/614/"
 load_file_train = None
 
-save_file = "../result/gmm/627/"
+save_file = "../result/gmm/629/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
@@ -35,7 +35,7 @@ success_ratio_test = False
 
 # 测试选项
 deterministic_test = False
-deterministic_test = True
+# deterministic_test = True
 done_stop = True
 done_sleep = True
 cnt_done = True
@@ -44,7 +44,7 @@ cal_DR = True
 env_reset_state = "random"
 # env_reset_state = "edge"
 env_reset_state = "gmm"
-# env_reset_state = "difficult_stage"
+env_reset_state = "difficult_stage"
 
 if success_ratio_test:
     done_stop = True
@@ -55,7 +55,7 @@ if success_ratio_test:
 log_file_all = "../log/gmm/"
 ###########################################################
 actor_lr = 3e-4
-critic_lr = 9e-4
+critic_lr = 10e-4
 min_lr = 0
 reward_stop_n = 1e7
 gamma = 0.98
@@ -73,7 +73,7 @@ explore_rate_pre = 0.7
 goal_save_radius = 1e-3
 half_timestep = 400  # 回合数半衰期
 decay_rate_time = 0.5  # 半衰期时剩的量
-half_DR = 0.4  # 难度值半衰点
+half_DR = 0.3  # 难度值半衰点
 decay_halftime_DR = 5  # 半衰点半衰时长
 change_n_components = 200000
 n_fit_gmm = 20
@@ -82,7 +82,7 @@ n_components_range = range(30, 31)
 ppo_epoch = 140
 data_chunk_length = 40
 threading = 10
-episodes = 30000
+episodes = 40000
 episode_length = 500
 
 env = Env(show_mode=show_mode)

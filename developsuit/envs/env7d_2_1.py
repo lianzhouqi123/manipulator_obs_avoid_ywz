@@ -32,8 +32,6 @@ class Env(SingleArm7dObsAvoid):
         self.rdm_size_range = np.array([[0.03, 0.03], ])
         self.obstacle_arena.set_property(rdm_pos_range=self.rdm_pos_range, rdm_size_range=self.rdm_size_range)
 
-        self.obs_old = np.array([])
-
     def reset(self, env_info=None):
         x_min = self.target_range[0, 0]
         y_min = self.target_range[1, 0]
@@ -214,7 +212,7 @@ class Env(SingleArm7dObsAvoid):
         return observation.reshape([-1])
 
     def get_reward(self, test=False):
-        R_Is_Cnt = -10
+        R_Is_Cnt = -15
 
         # 到达奖励
         R_T, flag_arrive, dis_t = self.get_reward_arrive(test)
@@ -244,7 +242,7 @@ class Env(SingleArm7dObsAvoid):
         else:
             dis_min_t = 0.02
         R_Arrive = 10
-        c_T, c_T2, c_T3 = 3, 0, -3
+        c_T, c_T2, c_T3 = 3, 0, -2
 
         # 算每个follower的目标位置
         target_ref_end = self.target_end - self.arm_xpos
@@ -269,8 +267,8 @@ class Env(SingleArm7dObsAvoid):
         return R_T, flag_arrive, dis_t
 
     def get_reward_robot_obs(self):
-        delta_o1, delta_o2, delta_o3 = 0.1, 0.25, 0.2
-        c_O = 1 / 2
+        delta_o1, delta_o2, delta_o3 = 0.1, 0.25, 0.15
+        c_O = 1 / 1
 
         # 障碍奖励
         dis_obstacle = np.min(self.obs_dis, keepdims=True)
