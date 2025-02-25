@@ -5,8 +5,9 @@ from developsuit.DRL_utils.NN.nn2 import *
 from developsuit.DRL_utils.Buffer.buffer1 import Buffer
 from developsuit.DRL_utils.GMM.gmm import GMM_model
 from developsuit.DRL_utils.Buffer.buffer_gmm4 import Buffer_gmm4
-from developsuit.DRL_utils.runner.runner_thrd_gmm.runner_gmm_env2_7 import Runner_gmm_env2_7 as Runner_use
-from developsuit.DRL_utils.runner.runner_thrd_gmm.runner_gmm_env2_7 import run
+from developsuit.DRL_utils.Buffer.buffer_reward_long import Buffer_reward_long
+from developsuit.DRL_utils.runner.runner_thrd_gmm.runner_gmm_env2_8 import Runner_gmm_env2_8 as Runner_use
+from developsuit.DRL_utils.runner.runner_thrd_gmm.runner_gmm_env2_8 import run
 from developsuit.envs.env_gmm_2_3 import Env
 from developsuit.utils.log_train import *
 from developsuit.utils.utils import *
@@ -17,18 +18,18 @@ from developsuit.DRL_utils.utils.MeadStd import *
 # 不同franka阻尼
 # 注意修改runner中的env
 run_mode = "train"
-run_mode = "test"
+# run_mode = "test"
 
-load_file_test = "../result/gmm/628/"
+load_file_test = "../result/gmm/630/"
 
 load_file_train = "../result/gmm/614/"
 load_file_train = None
 
-save_file = "../result/gmm/628/"
+save_file = "../result/gmm/630/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
-# show_mode = "no_show"
+show_mode = "no_show"
 
 success_ratio_test = False
 # success_ratio_test = True
@@ -55,7 +56,7 @@ if success_ratio_test:
 log_file_all = "../log/gmm/"
 ###########################################################
 actor_lr = 3e-4
-critic_lr = 9e-4
+critic_lr = 10e-4
 min_lr = 0
 reward_stop_n = 1e7
 gamma = 0.98
@@ -78,11 +79,12 @@ decay_halftime_DR = 5  # 半衰点半衰时长
 change_n_components = 200000
 n_fit_gmm = 20
 n_components_range = range(30, 31)
+reward_long_max_epi = 500
 
 ppo_epoch = 140
 data_chunk_length = 40
 threading = 10
-episodes = 30000
+episodes = 40000
 episode_length = 500
 
 env = Env(show_mode=show_mode)
@@ -124,8 +126,9 @@ if run_mode == "train":
     gmm_model = GMM_model()
     buffer_gmm = Buffer_gmm4(env_create_info_size, half_DR, half_timestep, decay_halftime_DR, decay_rate_time,
                              buffer_save_1epi_max)
+    buffer_reward_long = Buffer_reward_long(reward_long_max_epi)
 
-    runner = Runner_use(buffer, buffer_gmm, policy, gmm_model, threading, reward_stop_n,
+    runner = Runner_use(buffer, buffer_gmm, buffer_reward_long, policy, gmm_model, threading, reward_stop_n,
                         gamma, gae_lambda, min_lr,
                         device, change_n_components, n_components_range, n_fit_gmm, explore_rate, explore_rate_pre,
                         good_sample_low_rate_start, good_sample_low_rate_end,

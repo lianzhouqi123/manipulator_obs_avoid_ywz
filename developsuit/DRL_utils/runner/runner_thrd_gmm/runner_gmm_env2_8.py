@@ -16,7 +16,7 @@ def _t2n(x):
 
 
 def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
-        env_success_queue, kk, all_step, all_episode, reward_epi0,
+        reward_long_queue, kk, all_step, all_episode, reward_epi0, reward_long_median,
         r_scal_para_queue, shared_array, buffer_queue, buffer_gmm_queue, finish_flag, stop_flag, seed, seed_policy):
     np.random.seed(seed)
     # 创建策略
@@ -71,8 +71,6 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
         # 初始化环境
         env_create_info = env_info_queue.get()
         env.reset(env_create_info)
-        # env_cnt = False
-        # env_terminate = False
 
         with lock:
             all_episode.value = all_episode.value + 1
@@ -98,15 +96,8 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
 
             # 运行环境，获得奖励，done
             rewards, dones, terminate, cnt = env.step(actions)
-            # if i_step == episode_length - 1:
-            #     epi_done = True
-            # else:
-            #     epi_done = False
-            # dones = dones | epi_done
             dones = np.array([dones]).reshape([1, 1, 1])
             gmm_done_list.append(dones.reshape([1]))
-            # env_cnt = env_cnt or cnt
-            # env_terminate = env_terminate or terminate
 
             # 存数据
             rewards = rewards.reshape([1, 1, 1])
@@ -129,14 +120,6 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
 
             with lock:
                 all_step.value = all_step.value + 1
-
-            # if dones[0, 0, 0]:
-            #     break
-
-        # if not env_cnt and env_terminate:
-        #     env_success_queue.put(True)
-        # else:
-        #     env_success_queue.put(False)
 
         # 计算return
         # 计算T+1的value
@@ -165,7 +148,7 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
         good_point = 0
         bad_point = 0
         for jj in range(reward_long_all.shape[0]):
-            if reward_long_all[jj] > 0 or buffer["dones"][jj, 0, 0, 0]:
+            if reward_long_all[jj] > reward_long_median.value or buffer["dones"][jj, 0, 0, 0]:
                 good_point += 1
             else:
                 bad_point += 1
@@ -228,6 +211,7 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
             buffer_gmm["data"] = np.array(buffer_gmm["data"])
             buffer_gmm["difficult_rate"] = np.array(buffer_gmm["difficult_rate"])
         buffer_gmm_queue.put(buffer_gmm)
+        reward_long_queue.put(reward_long_all)
 
         if kk == 0:
             reward_epi0.value = reward_epi
@@ -266,7 +250,7 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
 
 
 class Runner_gmm_env2_8:
-    def __init__(self, buffer, buffer_gmm, policy, gmm_model, threading, reward_stop_n,
+    def __init__(self, buffer, buffer_gmm, buffer_reward_long, policy, gmm_model, threading, reward_stop_n,
                  gamma, gae_lambda, min_lr, device, change_n_components, n_components_range, n_fit_gmm, explore_rate,
                  explore_rate_pre,
                  good_sample_low_rate_start, good_sample_low_rate_end,
@@ -276,6 +260,7 @@ class Runner_gmm_env2_8:
         self.device = device
         self.buffer = buffer
         self.buffer_gmm = buffer_gmm
+        self.buffer_reward_long = buffer_reward_long
         self.policy = policy
         self.gmm_model = gmm_model
         self.threading = threading
@@ -310,6 +295,7 @@ class Runner_gmm_env2_8:
         self.all_step = Value("i", 0)
         self.all_episode = Value("i", 0)
         self.reward_epi0 = Value("d", 0.0)
+        self.reward_long_median = Value("d", 0.0)
         self.r_scal_para = [0, 0, 0]
 
     def run(self):
@@ -323,7 +309,7 @@ class Runner_gmm_env2_8:
         buffer_queue = Queue()
         buffer_gmm_queue = Queue()
         env_info_queue = Queue()
-        env_success_queue = Queue()
+        reward_long_queue = Queue()
         threads = []
         list_shared_arr = [self.episode_length, self.gamma, self.gae_lambda, self.reward_stop_n, self.goal_save_radius]
         shared_array = Array('f', len(list_shared_arr))
@@ -352,7 +338,6 @@ class Runner_gmm_env2_8:
             r_scal_para_queue.put(self.r_scal_para)
 
         # 传递环境信息
-        gmm_env = False
         for _ in range(self.threading):
             env_info_queue.put("edge")
 
@@ -362,8 +347,8 @@ class Runner_gmm_env2_8:
             seed_policy = np.random.randint(0, 2 ** 32 - 1)
             thread = Process(target=run,
                              args=(self.policy_create, policy_actor_queue, policy_critic_queue,
-                                   env_info_queue, env_success_queue,
-                                   kk, self.all_step, self.all_episode, self.reward_epi0,
+                                   env_info_queue, reward_long_queue,
+                                   kk, self.all_step, self.all_episode, self.reward_epi0, self.reward_long_median,
                                    r_scal_para_queue, shared_array, buffer_queue, buffer_gmm_queue,
                                    finish_flag, stop_flag, seed, seed_policy))
             threads.append(thread)
@@ -451,6 +436,14 @@ class Runner_gmm_env2_8:
                 for kk in range(self.threading):
                     r_scal_para_queue.put(self.r_scal_para)
 
+            # 更新 reward_long 参数
+            reward_long_all = []
+            for kk in range(self.threading):
+                reward_long = reward_long_queue.get()
+                reward_long_all.append(reward_long)
+            self.buffer_reward_long.insert(reward_long_all)
+            self.reward_long_median.value = self.buffer_reward_long.data_median
+
             # 下一次循环的环境
             if epi >= self.pre_train_epoch:
                 episino = np.random.rand(self.threading)
@@ -465,8 +458,6 @@ class Runner_gmm_env2_8:
                         # env_info_queue.put("edge")
                         env_info_queue.put(None)
             else:
-                # for ii in range(self.threading):
-                #     env_info_queue.put("edge")
                 episino = np.random.rand(self.threading)
                 for ii in range(self.threading):
                     if episino[ii] > self.explore_rate_pre:
@@ -480,7 +471,8 @@ class Runner_gmm_env2_8:
             # 输出日志
             buffer_gmm_size = self.buffer_gmm.data_num
             DR_mean = self.buffer_gmm.DR_mean
-            self.log_epi(t_start, epi, reward_epi, buffer_gmm_size, DR_mean, sum(value_losses) / len(value_losses))
+            self.log_epi(t_start, epi, reward_epi, buffer_gmm_size, DR_mean, sum(value_losses) / len(value_losses)
+                         , self.reward_long_median.value)
             # 继续进程
             with lock:
                 for kk in range(self.threading):
@@ -517,7 +509,7 @@ class Runner_gmm_env2_8:
                 break
         while 1:
             try:
-                garbage = env_success_queue.get_nowait()
+                garbage = reward_long_queue.get_nowait()
             except queues.Empty:
                 break
         # 确保清除所有内存后，再关闭子进程
@@ -551,7 +543,7 @@ class Runner_gmm_env2_8:
 
         return self.reward_list, self.value_loss_all, self.policy_loss_all, train_info
 
-    def log_epi(self, t_start, episode, reward_epi, gmm_buffer_size, DR_mean, value_loss_mean):
+    def log_epi(self, t_start, episode, reward_epi, gmm_buffer_size, DR_mean, value_loss_mean, reward_long_median):
         episode = int(episode)
         self.time_save.append(t_start)
         episode = int(episode)
@@ -572,9 +564,9 @@ class Runner_gmm_env2_8:
             #               formatted_predict_end_time, self.r_scal_para[0], self.r_scal_para[1], self.r_scal_para[2],
             #               value_loss_mean))
             print("回合{}，奖励：{:.4f}，GMM数据量：{:d}，DR平均值：{:.3f}，单步时间：{:.3f}s，预计剩余时间：{:.0f}h:{:.0f}m:{:.0f}s,"
-                  " 预计完成时间: {}, Vloss = {:.4f}"
+                  " 预计完成时间: {}, Vloss = {:.4f}, r_long_median = {:.3f}"
                   .format(episode, reward_epi, gmm_buffer_size, DR_mean, t_epi, t_h, t_m, t_s,
-                          formatted_predict_end_time, value_loss_mean))
+                          formatted_predict_end_time, value_loss_mean, reward_long_median))
 
     def cal_good_sample_rate(self, epi):
         self.good_sample_low_rate = ((self.good_sample_low_rate_end - self.good_sample_low_rate_start)
