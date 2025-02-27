@@ -20,12 +20,12 @@ from developsuit.DRL_utils.utils.MeadStd import *
 run_mode = "train"
 # run_mode = "test"
 
-load_file_test = "../result/gmm/630/"
+load_file_test = "../result/gmm/631/"
 
 load_file_train = "../result/gmm/614/"
 load_file_train = None
 
-save_file = "../result/gmm/630/"
+save_file = "../result/gmm/631/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
@@ -68,8 +68,8 @@ good_sample_low_rate_start = 0.7
 good_sample_low_rate_end = 0.0
 good_sample_high_rate_start = 1.0
 good_sample_high_rate_end = 0.3
-pre_train_epoch = 20000
-explore_rate = 0.4
+pre_train_epoch = 5000
+explore_rate = 0.5
 explore_rate_pre = 0.7
 goal_save_radius = 1e-3
 half_timestep = 400  # 回合数半衰期
