@@ -17,7 +17,7 @@ from developsuit.DRL_utils.utils.MeadStd import *
 # obssize改为常数，并从gmm和obs中去除，使用reward_long代替gae, 改了franka的阻尼
 # 注意修改runner中的env
 run_mode = "train"
-# run_mode = "test"
+run_mode = "test"
 
 load_file_test = "../result/gmm/629/"
 
@@ -28,7 +28,7 @@ save_file = "../result/gmm/629/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
-show_mode = "no_show"
+# show_mode = "no_show"
 
 success_ratio_test = False
 # success_ratio_test = True

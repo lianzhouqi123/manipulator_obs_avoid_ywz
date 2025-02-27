@@ -14,7 +14,7 @@ from developsuit.DRL_utils.utils.MeadStd import *
 
 # 注意修改runner中的env
 run_mode = "train"
-# run_mode = "test"
+run_mode = "test"
 
 load_file_test = "../result/7d/314/"
 
@@ -25,7 +25,7 @@ save_file = "../result/7d/314/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
-show_mode = "no_show"
+# show_mode = "no_show"
 
 success_ratio_test = False
 # success_ratio_test = True
@@ -39,7 +39,7 @@ cnt_done = False
 cal_DR = True
 
 env_reset_state = "random"
-# env_reset_state = "difficult_stage"
+env_reset_state = "difficult_stage"
 
 if success_ratio_test:
     done_stop = True
