@@ -20,12 +20,12 @@ from developsuit.DRL_utils.utils.MeadStd import *
 run_mode = "train"
 # run_mode = "test"
 
-load_file_test = "../result/gmm/631/"
+load_file_test = "../result/gmm/633/"
 
 load_file_train = "../result/gmm/614/"
 load_file_train = None
 
-save_file = "../result/gmm/631/"
+save_file = "../result/gmm/633/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
@@ -65,10 +65,10 @@ device = torch.device("cuda")
 
 buffer_save_1epi_max = 20
 good_sample_low_rate_start = 0.7
-good_sample_low_rate_end = 0.0
+good_sample_low_rate_end = -0.1
 good_sample_high_rate_start = 1.0
-good_sample_high_rate_end = 0.3
-pre_train_epoch = 5000
+good_sample_high_rate_end = 0.2
+pre_train_epoch = 3000
 explore_rate = 0.5
 explore_rate_pre = 0.7
 goal_save_radius = 1e-3
@@ -80,11 +80,12 @@ change_n_components = 200000
 n_fit_gmm = 20
 n_components_range = range(30, 31)
 reward_long_max_epi = 500
+save_epi_list = [5000, 20000, 35000]
 
 ppo_epoch = 140
 data_chunk_length = 40
 threading = 10
-episodes = 40000
+episodes = 45000
 episode_length = 500
 
 env = Env(show_mode=show_mode)
@@ -102,7 +103,7 @@ param_train = {"threading": threading, "episodes": episodes, "episode_length": e
                "half_timestep": half_timestep, "decay_rate_time": decay_rate_time,
                "decay_halftime_DR": decay_halftime_DR,
                "pre_train_epoch": pre_train_epoch, "buffer_save_1epi_max": buffer_save_1epi_max,
-               "goal_save_radius": goal_save_radius,
+               "goal_save_radius": goal_save_radius, "save_epi_list": save_epi_list,
                }
 
 other_func = [run]
@@ -133,7 +134,8 @@ if run_mode == "train":
                         device, change_n_components, n_components_range, n_fit_gmm, explore_rate, explore_rate_pre,
                         good_sample_low_rate_start, good_sample_low_rate_end,
                         good_sample_high_rate_start, good_sample_high_rate_end,
-                        episodes, episode_length, policy_create, pre_train_epoch, goal_save_radius)
+                        episodes, episode_length, policy_create, pre_train_epoch, goal_save_radius,
+                        save_epi_list, save_file)
 
     text_func = log_func(env, runner, other_func)
 

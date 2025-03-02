@@ -41,12 +41,19 @@ class GMM_model:
 
         return samples
 
-    def save_model(self, save_file):
-        with open(f"{save_file}/gmm_model.pkl", "wb") as f:
-            pickle.dump(self.gmm, f)
+    def save_model(self, save_file, name=None):
+        if name is None:
+            with open(f"{save_file}/gmm_model.pkl", "wb") as f:
+                pickle.dump(self.gmm, f)
+        else:
+            with open(f"{save_file}/gmm_model" + name + ".pkl", "wb") as f:
+                pickle.dump(self.gmm, f)
 
-    def load_model(self, load_file):
-        self.gmm = joblib.load(f"{load_file}/gmm_model.pkl")
+    def load_model(self, load_file, name=None):
+        if name is None:
+            self.gmm = joblib.load(f"{load_file}/gmm_model.pkl")
+        else:
+            self.gmm = joblib.load(f"{load_file}/gmm_model" + name + ".pkl")
         self.gmm.random_state = np.random.randint(0, 2 ** 16 - 1)
 
     @ property

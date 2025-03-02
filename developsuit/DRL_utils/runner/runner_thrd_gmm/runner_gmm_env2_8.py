@@ -255,7 +255,7 @@ class Runner_gmm_env2_8:
                  explore_rate_pre,
                  good_sample_low_rate_start, good_sample_low_rate_end,
                  good_sample_high_rate_start, good_sample_high_rate_end,
-                 episodes, episode_length, policy_create, pre_train_epoch, goal_save_radius):
+                 episodes, episode_length, policy_create, pre_train_epoch, goal_save_radius, save_epi_list, save_file):
 
         self.device = device
         self.buffer = buffer
@@ -287,6 +287,8 @@ class Runner_gmm_env2_8:
         self.good_sample_high_rate_end = good_sample_high_rate_end
         self.cal_good_sample_rate(0.)
         self.goal_save_radius = goal_save_radius
+        self.save_epi_list = np.array(save_epi_list, dtype=np.float32) - 1.
+        self.save_file = save_file
 
         self.time_save = deque()
         self.reward_list = []
@@ -396,8 +398,8 @@ class Runner_gmm_env2_8:
                 if epi % self.n_fit_gmm == 0:
                     self.gmm_model.fit_from_buffer(self.buffer_gmm)
             # 存数据
-            self.value_loss_all += value_losses
-            self.policy_loss_all += policy_losses
+            self.value_loss_all.append(sum(value_losses)/len(value_losses))
+            self.policy_loss_all.append(sum(policy_losses)/len(policy_losses))
             self.reward_list.append(self.reward_epi0.value)
             reward_epi = self.reward_epi0.value
             # 将参数传给子进程
@@ -473,6 +475,12 @@ class Runner_gmm_env2_8:
             DR_mean = self.buffer_gmm.DR_mean
             self.log_epi(t_start, epi, reward_epi, buffer_gmm_size, DR_mean, sum(value_losses) / len(value_losses)
                          , self.reward_long_median.value)
+
+            # 保存中间数
+            if np.any((self.save_epi_list - epi) == 0):
+                self.policy.save_net(self.save_file, name="_" + str(epi + 1))
+                self.gmm_model.save_model(self.save_file, name="_" + str(epi + 1))
+
             # 继续进程
             with lock:
                 for kk in range(self.threading):
