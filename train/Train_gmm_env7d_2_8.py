@@ -15,17 +15,18 @@ from testfile.plot_reward_arm import plot_reward_arm
 from testfile.plot_value_loss import plot_value_loss
 from developsuit.DRL_utils.utils.MeadStd import *
 
+
 # 不同franka阻尼
 # 注意修改runner中的env
 run_mode = "train"
 # run_mode = "test"
 
-load_file_test = "../result/gmm/633/"
+load_file_test = "../result/gmm/637/"
 
 load_file_train = "../result/gmm/614/"
 load_file_train = None
 
-save_file = "../result/gmm/633/"
+save_file = "../result/gmm/637/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
@@ -64,12 +65,12 @@ gae_lambda = 0.95
 device = torch.device("cuda")
 
 buffer_save_1epi_max = 20
-good_sample_low_rate_start = 0.7
+good_sample_low_rate_start = 0.5
 good_sample_low_rate_end = -0.1
-good_sample_high_rate_start = 1.0
+good_sample_high_rate_start = 0.8
 good_sample_high_rate_end = 0.2
 pre_train_epoch = 3000
-explore_rate = 0.5
+explore_rate = 0.4
 explore_rate_pre = 0.7
 goal_save_radius = 1e-3
 half_timestep = 400  # 回合数半衰期
@@ -85,7 +86,7 @@ save_epi_list = [5000, 20000, 35000]
 ppo_epoch = 140
 data_chunk_length = 40
 threading = 10
-episodes = 45000
+episodes = 50000
 episode_length = 500
 
 env = Env(show_mode=show_mode)
