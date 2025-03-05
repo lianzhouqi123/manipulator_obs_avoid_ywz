@@ -14,18 +14,18 @@ from developsuit.DRL_utils.utils.MeadStd import *
 
 # 注意修改runner中的env
 run_mode = "train"
-run_mode = "test"
+# run_mode = "test"
 
-load_file_test = "../result/7d/314/"
+load_file_test = "../result/7d/315/"
 
 load_file_train = "../result/7d/301/"
 load_file_train = None
 
-save_file = "../result/7d/314/"
+save_file = "../result/7d/315/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
-# show_mode = "no_show"
+show_mode = "no_show"
 
 success_ratio_test = False
 # success_ratio_test = True
@@ -60,7 +60,7 @@ device = torch.device("cuda")
 ppo_epoch = 140
 data_chunk_length = 40
 threading = 10
-episodes = 40000
+episodes = 50000
 episode_length = 500
 
 env = Env(show_mode=show_mode)
