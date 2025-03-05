@@ -9,7 +9,7 @@ from developsuit.DRL_utils.GMM.gmm import GMM_model
 from developsuit.utils.utils import *
 from developsuit.utils.log_train import *
 
-load_file_test = "../result/gmm/635/"
+load_file_test = "../result/gmm/636/"
 # load_file_test = "../result/7d/314/"
 log_file_all = "../log/test_thrd_gmm/"
 show_mode = "no_show"
