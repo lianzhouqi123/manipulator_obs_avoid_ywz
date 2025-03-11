@@ -9,8 +9,8 @@ from developsuit.DRL_utils.GMM.gmm import GMM_model
 from developsuit.utils.utils import *
 from developsuit.utils.log_train import *
 
-load_file_test = "../result/gmm/636/"
-# load_file_test = "../result/7d/314/"
+load_file_test = "../result/gmm/642/"
+# load_file_test = "../result/7d/315/"
 log_file_all = "../log/test_thrd_gmm/"
 show_mode = "no_show"
 
@@ -18,7 +18,7 @@ success_ratio_test = False
 success_ratio_test = True
 
 threading = 20
-test_episodes = 50
+test_episodes = 500
 episode_length = 500
 
 # 测试选项
@@ -30,7 +30,7 @@ cnt_done = True
 
 env_reset_state = "random"
 # env_reset_state = "gmm"
-# env_reset_state = "difficult_stage"
+env_reset_state = "difficult_stage"
 
 if success_ratio_test:
     cnt_done = True
@@ -80,7 +80,7 @@ def env_test(episodes, all_episode0, all_success0, k, seed0):
             goal_pos = env.goal_from_norm(goal_pos_norm)
             cylinder_bottom_point = ((goal_pos - xpos_start) * 0.2 + xpos_start).reshape([-1])
             cylinder_top_point = ((goal_pos - xpos_start) * 0.8 + xpos_start).reshape([-1])
-            r = 0.15
+            r = 0.1
             obs_pos = random_point_in_cylinder(cylinder_bottom_point, cylinder_top_point, r, num_points=1).reshape([-1])
             obsinfo_norm = env.obsinfo_norm(obs_pos).reshape([-1])
             obsinfo_norm = np.clip(obsinfo_norm, -1., 1.)

@@ -15,18 +15,17 @@ from testfile.plot_reward_arm import plot_reward_arm
 from testfile.plot_value_loss import plot_value_loss
 from developsuit.DRL_utils.utils.MeadStd import *
 
-
-# 不同franka阻尼
+# reward_long
 # 注意修改runner中的env
 run_mode = "train"
 # run_mode = "test"
 
-load_file_test = "../result/gmm/639/"
+load_file_test = "../result/gmm/641/"
 
 load_file_train = "../result/gmm/614/"
 load_file_train = None
 
-save_file = "../result/gmm/639/"
+save_file = "../result/gmm/641/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
@@ -56,8 +55,8 @@ if success_ratio_test:
 
 log_file_all = "../log/gmm/"
 ###########################################################
-actor_lr = 3e-4
-critic_lr = 10e-4
+actor_lr = 1e-4
+critic_lr = 3e-4
 min_lr = 0
 reward_stop_n = 1e7
 gamma = 0.98
@@ -66,9 +65,9 @@ device = torch.device("cuda")
 
 buffer_save_1epi_max = 20
 good_sample_low_rate_start = 0.7
-good_sample_low_rate_end = -0.0
+good_sample_low_rate_end = -0.1
 good_sample_high_rate_start = 1.0
-good_sample_high_rate_end = 0.3
+good_sample_high_rate_end = 0.2
 pre_train_epoch = 20000
 explore_rate = 0.4
 explore_rate_pre = 0.7
@@ -81,7 +80,7 @@ change_n_components = 200000
 n_fit_gmm = 20
 n_components_range = range(30, 31)
 reward_long_max_epi = 500
-save_epi_list = [20010, 30000, 35000, 40000]
+save_epi_list = [20010, 30000, 35000, 40000, 45000]
 
 ppo_epoch = 140
 data_chunk_length = 40
@@ -224,7 +223,7 @@ elif run_mode == "test":
             goal_pos = env.goal_from_norm(goal_pos_norm)
             cylinder_bottom_point = ((goal_pos - xpos_start) * 0.2 + xpos_start).reshape([-1])
             cylinder_top_point = ((goal_pos - xpos_start) * 0.8 + xpos_start).reshape([-1])
-            r = 0.15
+            r = 0.1
             obs_pos = random_point_in_cylinder(cylinder_bottom_point, cylinder_top_point, r, num_points=1).reshape([-1])
             obsinfo_norm = env.obsinfo_norm(obs_pos).reshape([-1])
             obsinfo_norm = np.clip(obsinfo_norm, -1., 1.)

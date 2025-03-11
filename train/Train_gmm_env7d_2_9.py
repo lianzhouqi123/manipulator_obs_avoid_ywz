@@ -20,7 +20,7 @@ from developsuit.DRL_utils.utils.MeadStd import *
 run_mode = "train"
 run_mode = "test"
 
-load_file_test = "../result/gmm/635/"
+load_file_test = "../result/gmm/630/"
 
 load_file_train = "../result/gmm/614/"
 load_file_train = None
@@ -223,7 +223,7 @@ elif run_mode == "test":
             goal_pos = env.goal_from_norm(goal_pos_norm)
             cylinder_bottom_point = ((goal_pos - xpos_start) * 0.2 + xpos_start).reshape([-1])
             cylinder_top_point = ((goal_pos - xpos_start) * 0.8 + xpos_start).reshape([-1])
-            r = 0.15
+            r = 0.1
             obs_pos = random_point_in_cylinder(cylinder_bottom_point, cylinder_top_point, r, num_points=1).reshape([-1])
             obsinfo_norm = env.obsinfo_norm(obs_pos).reshape([-1])
             obsinfo_norm = np.clip(obsinfo_norm, -1., 1.)

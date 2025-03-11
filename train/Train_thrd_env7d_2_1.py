@@ -16,12 +16,12 @@ from developsuit.DRL_utils.utils.MeadStd import *
 run_mode = "train"
 # run_mode = "test"
 
-load_file_test = "../result/7d/315/"
+load_file_test = "../result/7d/316/"
 
 load_file_train = "../result/7d/301/"
 load_file_train = None
 
-save_file = "../result/7d/315/"
+save_file = "../result/7d/316/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
@@ -49,8 +49,8 @@ if success_ratio_test:
 
 log_file_all = "../log/7d/"
 ###########################################################
-actor_lr = 3e-4
-critic_lr = 10e-4
+actor_lr = 1e-4
+critic_lr = 3e-4
 min_lr = 0
 reward_stop_n = 1e7
 gamma = 0.98

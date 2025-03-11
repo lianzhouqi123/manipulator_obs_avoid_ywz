@@ -11,24 +11,24 @@ class Arena:  # 场景初始化
         self.size_ground = np.array([4, 8])
         size_block = 0.5
 
-        chequered = self._mjcf_model.asset.add(
-            "texture",
-            type="2d",
-            builtin="checker",  # 'none', 'gradient', 'checker', 'flat'
-            width=500,
-            height=500,
-            rgb1=[0.8, 0.8, 0.8],
-            rgb2=[0.5, 0.5, 0.5],
-        )
         # chequered = self._mjcf_model.asset.add(
         #     "texture",
         #     type="2d",
-        #     builtin="flat",  # 'none', 'gradient', 'checker', 'flat'
+        #     builtin="checker",  # 'none', 'gradient', 'checker', 'flat'
         #     width=500,
         #     height=500,
-        #     rgb1=[0.6, 0.44, 0.24],
+        #     rgb1=[0.8, 0.8, 0.8],
         #     rgb2=[0.5, 0.5, 0.5],
         # )
+        chequered = self._mjcf_model.asset.add(
+            "texture",
+            type="2d",
+            builtin="flat",  # 'none', 'gradient', 'checker', 'flat'
+            width=500,
+            height=500,
+            rgb1=[0.6, 0.44, 0.24],
+            rgb2=[0.5, 0.5, 0.5],
+        )
         grid = self._mjcf_model.asset.add(
             "material",
             name="grid",
