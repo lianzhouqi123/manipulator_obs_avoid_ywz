@@ -1,20 +1,20 @@
-训练开始时间为：2025-02-25 11:54:01
-训练结束时间为：2025-02-25 11:54:25
-共训练300个循环，共执行150000个步长，总训练时间为：0h:0m:24s，平均单循环时间：0.814s
-reward_scale_parameter: n = 150000, m = -0.3930, s = 0.6176
+训练开始时间为：2025-03-10 11:13:22
+训练结束时间为：2025-03-11 02:36:41
+共训练500000个循环，共执行250000000个步长，总训练时间为：15h:23m:19s，平均单循环时间：1.108s
+reward_scale_parameter: n = 10000000, m = -0.3148, s = 0.4968
 
 #########################################################################
 
 训练使用的文件（内容可能在后续训练中修改，文件名仅供参考）
 
-demo_file_path : /home/yinwz3/PycharmProjects/manipulator_obs_avoid_ywz/train/Train_gmm_env7d_2_8.py
+demo_file_path : /home/yinwz3/PycharmProjects/manipulator_obs_avoid_ywz/train/Train_gmm_env7d_2_8_1.py
 train_env_file_path : /home/yinwz3/PycharmProjects/manipulator_obs_avoid_ywz/developsuit/envs/env_gmm_2_3.py
 network_file_path : /home/yinwz3/PycharmProjects/manipulator_obs_avoid_ywz/developsuit/DRL_utils/NN/nn2.py
 policy_file_path : /home/yinwz3/PycharmProjects/manipulator_obs_avoid_ywz/developsuit/DRL_utils/PPO/Policy.py
 gmm_file_path : /home/yinwz3/PycharmProjects/manipulator_obs_avoid_ywz/developsuit/DRL_utils/GMM/gmm.py
 Buffer_file_path : /home/yinwz3/PycharmProjects/manipulator_obs_avoid_ywz/developsuit/DRL_utils/Buffer/buffer1.py
 runner_file_path : /home/yinwz3/PycharmProjects/manipulator_obs_avoid_ywz/developsuit/DRL_utils/runner/runner_thrd_gmm/runner_gmm_env2_8.py
-save_file_path : ../result/gmm/628/
+save_file_path : ../result/gmm/642/
 load_file_path : None
 
 #########################################################################
@@ -22,10 +22,10 @@ load_file_path : None
 训练使用的超参数
 
 threading : 10
-episodes : 30
+episodes : 50000
 episode_length : 500
-actor_lr : 0.0003
-critic_lr : 0.0009
+actor_lr : 0.0001
+critic_lr : 0.0003
 min_lr : 0
 data_chunk_length : 40
 gamma : 0.98
@@ -37,16 +37,17 @@ explore_rate_pre : 0.7
 change_n_components : 200000
 n_components_range : range(30, 31)
 good_sample_low_rate_start : 0.7
-good_sample_low_rate_end : 0.0
+good_sample_low_rate_end : -0.1
 good_sample_high_rate_start : 1.0
-good_sample_high_rate_end : 0.3
+good_sample_high_rate_end : 0.2
 half_DR : 0.3
 half_timestep : 400
 decay_rate_time : 0.5
 decay_halftime_DR : 5
-pre_train_epoch : 20000
+pre_train_epoch : 5000
 buffer_save_1epi_max : 20
 goal_save_radius : 0.001
+save_epi_list : [5010, 15000, 25000, 35000, 45000]
 
 #########################################################################
 
@@ -294,7 +295,7 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
                  explore_rate_pre,
                  good_sample_low_rate_start, good_sample_low_rate_end,
                  good_sample_high_rate_start, good_sample_high_rate_end,
-                 episodes, episode_length, policy_create, pre_train_epoch, goal_save_radius):
+                 episodes, episode_length, policy_create, pre_train_epoch, goal_save_radius, save_epi_list, save_file):
 
         self.device = device
         self.buffer = buffer
@@ -326,6 +327,8 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
         self.good_sample_high_rate_end = good_sample_high_rate_end
         self.cal_good_sample_rate(0.)
         self.goal_save_radius = goal_save_radius
+        self.save_epi_list = np.array(save_epi_list, dtype=np.float32) - 1.
+        self.save_file = save_file
 
         self.time_save = deque()
         self.reward_list = []
@@ -477,8 +480,8 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
                 if epi % self.n_fit_gmm == 0:
                     self.gmm_model.fit_from_buffer(self.buffer_gmm)
             # 存数据
-            self.value_loss_all += value_losses
-            self.policy_loss_all += policy_losses
+            self.value_loss_all.append(sum(value_losses)/len(value_losses))
+            self.policy_loss_all.append(sum(policy_losses)/len(policy_losses))
             self.reward_list.append(self.reward_epi0.value)
             reward_epi = self.reward_epi0.value
             # 将参数传给子进程
@@ -554,6 +557,12 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
             DR_mean = self.buffer_gmm.DR_mean
             self.log_epi(t_start, epi, reward_epi, buffer_gmm_size, DR_mean, sum(value_losses) / len(value_losses)
                          , self.reward_long_median.value)
+
+            # 保存中间数
+            if np.any((self.save_epi_list - epi) == 0):
+                self.policy.save_net(self.save_file, name="_" + str(epi + 1))
+                self.gmm_model.save_model(self.save_file, name="_" + str(epi + 1))
+
             # 继续进程
             with lock:
                 for kk in range(self.threading):

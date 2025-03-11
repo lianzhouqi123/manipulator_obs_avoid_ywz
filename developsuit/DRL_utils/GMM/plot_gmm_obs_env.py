@@ -45,17 +45,17 @@ class Env_gmm_plot:
         self.contact = self.physics.data.contact
         if self.show_mode == "show":
             self._viewer = mujoco.viewer.launch_passive(self.physics.model.ptr, self.physics.data.ptr)
-            self._viewer.cam.distance = 2.75
+            self._viewer.cam.distance = 2.0
             self._viewer.cam.elevation = -25
-            self._viewer.cam.azimuth = 70
-            self._viewer.cam.lookat = [0.25, 0.5, 0.5]
+            self._viewer.cam.azimuth = 120
+            self._viewer.cam.lookat = [0.25, 0.0, 0.4]
 
         # 控制器
         self.arm.create_controller(self.physics)
 
-    def add_point(self, pos, size, color, alpha):
+    def add_point(self, pos, size, color, alpha, point_type="sphere"):
         pos = pos.reshape([-1, 3])
-        size = size.reshape([-1])
+        # size = size.reshape([-1])
         color = color.reshape([3])
 
         # mocap
@@ -63,8 +63,8 @@ class Env_gmm_plot:
             point = self._arena.mjcf_model.worldbody.add("body", mocap=True)
             point.add(
                 "geom",
-                type="sphere",
-                size=[size[ii]],
+                type=point_type,
+                size=size[ii],
                 rgba=[color[0], color[1], color[2], alpha],
                 conaffinity=0,
                 contype=0,

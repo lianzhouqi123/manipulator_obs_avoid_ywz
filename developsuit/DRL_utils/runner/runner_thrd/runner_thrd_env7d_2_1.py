@@ -266,8 +266,8 @@ class Runner_thrd_env7d_2_1:
             value_losses, policy_losses = self.policy.train(self.buffer, same_length=True)
             self.policy.prep_rollout()
             # 存数据
-            self.value_loss_all += value_losses
-            self.policy_loss_all += policy_losses
+            self.value_loss_all.append(sum(value_losses)/len(value_losses))
+            self.policy_loss_all.append(sum(policy_losses)/len(policy_losses))
             self.reward_list.append(self.reward_epi0.value)
             reward_epi = self.reward_epi0.value
             # 将参数传给子进程
