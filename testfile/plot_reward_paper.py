@@ -24,7 +24,7 @@ def plot_reward_paper(load_file_gmm, load_file_nogmm, if_save, show_mode, fix_ax
     plt.rcParams["font.family"] = "Times New Roman"
     plt.rcParams["font.size"] = 6.5
     fig, ax = plt.subplots(figsize=(80 / 25.4, 50 / 25.4), dpi=1200)
-    fig.subplots_adjust(left=0.15, right=0.95, bottom=0.18, top=0.98)
+    fig.subplots_adjust(left=0.16, right=0.95, bottom=0.18, top=0.98)
 
     # 遍历图形的四个边框，并分别设置它们的线宽
     for spine in ax.spines.values():
