@@ -73,7 +73,7 @@ def plot_reward_paper(load_file_gmm, load_file_nogmm, if_save, show_mode, fix_ax
 
 if __name__ == "__main__":
     load_file_gmm1 = f"../result/gmm/642/"
-    load_file_nogmm1 = f"../result/7d/315/"
+    load_file_nogmm1 = f"../result/7d/316/"
 
     if_save1 = True
     # if_save1 = False
