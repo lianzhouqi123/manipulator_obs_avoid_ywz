@@ -10,7 +10,7 @@ from developsuit.utils.utils import *
 from developsuit.utils.log_train import *
 
 load_file_test = "../result/gmm/642/"
-# load_file_test = "../result/7d/315/"
+load_file_test = "../result/7d/316/"
 log_file_all = "../log/test_thrd_gmm/"
 show_mode = "no_show"
 
@@ -30,7 +30,7 @@ cnt_done = True
 
 env_reset_state = "random"
 # env_reset_state = "gmm"
-env_reset_state = "difficult_stage"
+# env_reset_state = "difficult_stage"
 
 if success_ratio_test:
     cnt_done = True
