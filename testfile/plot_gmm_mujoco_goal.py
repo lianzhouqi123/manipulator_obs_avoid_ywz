@@ -30,10 +30,10 @@ def cal_gmm_goal(gmm, env, goal_num):
 
 
 if __name__ == "__main__":
-    load_file1 = f"../result/gmm/642/"
+    load_file1 = f"../result/gmm/644/"
     plotepi = None
     # plotepi = 5010
-    plotepi = 15000
+    # plotepi = 15000
     # plotepi = 40000
 
     env_plot = Env_gmm_plot(show_mode="show")

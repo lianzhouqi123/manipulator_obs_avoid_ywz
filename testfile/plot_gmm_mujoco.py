@@ -54,7 +54,7 @@ def cal_gmm_obstacle(gmm, env, goal, obs_num):
 
 
 if __name__ == "__main__":
-    load_file1 = f"../result/gmm/642/"
+    load_file1 = f"../result/gmm/644/"
     plotepi = None
     # plotepi = 5010
     # plotepi = 25000

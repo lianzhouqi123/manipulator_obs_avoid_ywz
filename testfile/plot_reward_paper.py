@@ -44,7 +44,7 @@ def plot_reward_paper(load_file_gmm, load_file_nogmm, if_save, show_mode, fix_ax
 
     # ax2 = ax.twinx()
     # ax2.plot(episodes_global_list, global_list, linewidth=0.5, color=(0.13, 0.54, 0.13, 0.4))
-    line2, = ax.plot(episodes_nogmm_list, nogmm_list_average, linewidth=0.5, color=(0.13, 0.54, 0.13), label="without AEG")
+    line2, = ax.plot(episodes_nogmm_list, nogmm_list_average, linewidth=0.5, color=(0.13, 0.54, 0.13), label="with UEG")
 
     plt.legend([line1, line2], [line1.get_label(), line2.get_label()],loc="lower right", frameon=False)
 
@@ -72,8 +72,9 @@ def plot_reward_paper(load_file_gmm, load_file_nogmm, if_save, show_mode, fix_ax
     return fig
 
 if __name__ == "__main__":
-    load_file_gmm1 = f"../result/gmm/642/"
-    load_file_nogmm1 = f"../result/7d/316/"
+    load_file_gmm1 = f"../result/gmm/644/"
+    load_file_nogmm1 = f"../result/gmm/644-nogmm/"
+    # load_file_nogmm1 = f"../result/7d/316/"
 
     if_save1 = True
     # if_save1 = False
