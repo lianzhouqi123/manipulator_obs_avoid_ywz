@@ -16,7 +16,7 @@ def _t2n(x):
 
 
 def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
-        reward_long_queue, kk, all_step, all_episode, reward_epi0, reward_long_median,
+        reward_long_queue, D_curr_queue, kk, all_step, all_episode, reward_epi0, reward_long_median,
         r_scal_para_queue, shared_array, buffer_queue, buffer_gmm_queue, finish_flag, stop_flag, seed, seed_policy):
     np.random.seed(seed)
     # 创建策略
@@ -154,6 +154,16 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
                 bad_point += 1
             DR_list.append(np.array([good_point / (good_point + bad_point)]))
 
+        # 当前环境的环境难度
+        DR_list000 = np.vstack(DR_list)
+        gmm_done_list000 = np.vstack(gmm_done_list)
+        all_done = np.where(gmm_done_list000)[0]
+        if all_done.shape[0] == 0:
+            D_curr = (env_create_info, DR_list000[-1].reshape([]))
+        else:
+            first_done = np.where(gmm_done_list000)[0][0]
+            D_curr = (env_create_info, DR_list000[first_done].reshape([]))
+
         # 传到主线程
         buffer_queue.put(buffer)
         if len(gmm_data_list) > 0:
@@ -212,6 +222,7 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
             buffer_gmm["difficult_rate"] = np.array(buffer_gmm["difficult_rate"])
         buffer_gmm_queue.put(buffer_gmm)
         reward_long_queue.put(reward_long_all)
+        D_curr_queue.put(D_curr)
 
         if kk == 0:
             reward_epi0.value = reward_epi
@@ -294,6 +305,8 @@ class Runner_gmm_env2_8:
         self.reward_list = []
         self.value_loss_all = []
         self.policy_loss_all = []
+        self.D_curr_all = []
+        self.env_is_gmm_all = []
         self.all_step = Value("i", 0)
         self.all_episode = Value("i", 0)
         self.reward_epi0 = Value("d", 0.0)
@@ -312,6 +325,7 @@ class Runner_gmm_env2_8:
         buffer_gmm_queue = Queue()
         env_info_queue = Queue()
         reward_long_queue = Queue()
+        D_curr_queue = Queue()
         threads = []
         list_shared_arr = [self.episode_length, self.gamma, self.gae_lambda, self.reward_stop_n, self.goal_save_radius]
         shared_array = Array('f', len(list_shared_arr))
@@ -349,7 +363,7 @@ class Runner_gmm_env2_8:
             seed_policy = np.random.randint(0, 2 ** 32 - 1)
             thread = Process(target=run,
                              args=(self.policy_create, policy_actor_queue, policy_critic_queue,
-                                   env_info_queue, reward_long_queue,
+                                   env_info_queue, reward_long_queue, D_curr_queue,
                                    kk, self.all_step, self.all_episode, self.reward_epi0, self.reward_long_median,
                                    r_scal_para_queue, shared_array, buffer_queue, buffer_gmm_queue,
                                    finish_flag, stop_flag, seed, seed_policy))
@@ -413,6 +427,19 @@ class Runner_gmm_env2_8:
             torch.save(self.policy.critic.state_dict(), param_stream_critic)
             param_stream_critic.seek(0)
             policy_para_critic = param_stream_critic.getvalue()
+
+            # 当前环境的D
+            D_curr_all = []
+            env_is_gmm_all = []
+            for kk in range(self.threading):
+                D_curr = D_curr_queue.get()
+                D_curr_all.append(D_curr[1])
+                if D_curr[0] is not None:
+                    env_is_gmm_all.append(True)
+                else:
+                    env_is_gmm_all.append(False)
+            self.D_curr_all += D_curr_all
+            self.env_is_gmm_all += env_is_gmm_all
 
             # 更新reward_scal
             n_old, m_old, s_old = self.r_scal_para[0], self.r_scal_para[1], self.r_scal_para[2]
@@ -520,6 +547,11 @@ class Runner_gmm_env2_8:
                 garbage = reward_long_queue.get_nowait()
             except queues.Empty:
                 break
+        while 1:
+            try:
+                garbage = D_curr_queue.get_nowait()
+            except queues.Empty:
+                break
         # 确保清除所有内存后，再关闭子进程
         with lock:
             for kk in range(self.threading):
@@ -549,7 +581,8 @@ class Runner_gmm_env2_8:
 
         print(train_info)
 
-        return self.reward_list, self.value_loss_all, self.policy_loss_all, train_info
+        return (self.reward_list, self.value_loss_all, self.policy_loss_all, self.D_curr_all, self.env_is_gmm_all,
+                train_info)
 
     def log_epi(self, t_start, episode, reward_epi, gmm_buffer_size, DR_mean, value_loss_mean, reward_long_median):
         episode = int(episode)

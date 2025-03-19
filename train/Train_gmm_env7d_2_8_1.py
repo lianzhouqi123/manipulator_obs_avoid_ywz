@@ -13,23 +13,24 @@ from developsuit.utils.log_train import *
 from developsuit.utils.utils import *
 from testfile.plot_reward_arm import plot_reward_arm
 from testfile.plot_value_loss import plot_value_loss
+from testfile.plot_D import plot_D
 from developsuit.DRL_utils.utils.MeadStd import *
 
 # 不同pre_train
 # 注意修改runner中的env
 run_mode = "train"
-run_mode = "test"
+# run_mode = "test"
 
-load_file_test = "../result/gmm/642/"
+load_file_test = "../result/gmm/644/"
 
 load_file_train = "../result/gmm/614/"
 load_file_train = None
 
-save_file = "../result/gmm/642/"
+save_file = "../result/gmm/644/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
-# show_mode = "no_show"
+show_mode = "no_show"
 
 success_ratio_test = False
 # success_ratio_test = True
@@ -65,9 +66,9 @@ device = torch.device("cuda")
 
 buffer_save_1epi_max = 20
 good_sample_low_rate_start = 0.7
-good_sample_low_rate_end = -0.1
+good_sample_low_rate_end = -0.3
 good_sample_high_rate_start = 1.0
-good_sample_high_rate_end = 0.2
+good_sample_high_rate_end = 0.0
 pre_train_epoch = 5000
 explore_rate = 0.4
 explore_rate_pre = 0.7
@@ -80,7 +81,7 @@ change_n_components = 200000
 n_fit_gmm = 20
 n_components_range = range(30, 31)
 reward_long_max_epi = 500
-save_epi_list = [5010, 15000, 25000, 35000, 45000]
+save_epi_list = [5010, 10000, 15000, 20000, 25000, 30000, 35000, 40000, 45000]
 
 ppo_epoch = 140
 data_chunk_length = 40
@@ -146,7 +147,7 @@ if run_mode == "train":
     if not os.path.exists(save_file):
         os.mkdir(save_file)
 
-    (reward_list, value_loss_list, policy_loss_list, train_info) = runner.run()
+    (reward_list, value_loss_list, policy_loss_list, D_curr_list, env_is_gmm_list, train_info) = runner.run()
 
     ###########################################################
     # 存模型
@@ -159,6 +160,12 @@ if run_mode == "train":
     with open('{}/value_loss.csv'.format(save_file), 'w', newline='') as f:
         writer = csv.writer(f)
         writer.writerow(value_loss_list)
+    with open('{}/D.csv'.format(save_file), 'w', newline='') as f:
+        writer = csv.writer(f)
+        writer.writerow(D_curr_list)
+    with open('{}/env_is_gmm.csv'.format(save_file), 'w', newline='') as f:
+        writer = csv.writer(f)
+        writer.writerow(env_is_gmm_list)
     ##########################################################
     # 画图
     fig_all = []
@@ -170,6 +177,10 @@ if run_mode == "train":
     fig_name_all.append(fig_name)
     fig = plot_value_loss(save_file, if_save=False, show_mode="no_show")
     fig_name = "value_loss"
+    fig_all.append(fig)
+    fig_name_all.append(fig_name)
+    fig = plot_D(save_file, isgmm_only=True, if_save=False, show_mode="no_show")
+    fig_name = "D"
     fig_all.append(fig)
     fig_name_all.append(fig_name)
     ##########################################################
