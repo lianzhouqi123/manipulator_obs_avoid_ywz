@@ -45,10 +45,14 @@ class Env_gmm_plot:
         self.contact = self.physics.data.contact
         if self.show_mode == "show":
             self._viewer = mujoco.viewer.launch_passive(self.physics.model.ptr, self.physics.data.ptr)
-            self._viewer.cam.distance = 2.0
-            self._viewer.cam.elevation = -25
-            self._viewer.cam.azimuth = 120
+            self._viewer.cam.distance = 1.75
+            self._viewer.cam.elevation = -20
+            self._viewer.cam.azimuth = 150
             self._viewer.cam.lookat = [0.25, 0.0, 0.4]
+            # self._viewer.cam.distance = 1.75
+            # self._viewer.cam.elevation = -35
+            # self._viewer.cam.azimuth = 30
+            # self._viewer.cam.lookat = [0.25, 0.0, 0.5]
 
         # 控制器
         self.arm.create_controller(self.physics)

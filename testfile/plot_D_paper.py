@@ -32,6 +32,7 @@ def plot_D_paper(load_file_gmm, load_file_nogmm, if_save, show_mode, fix_axis=Fa
 
     Dgmm_list = np.array(Dgmm_list)
     isgmm_list = np.array(isgmm_list)
+    isgmm_list[0:5000] = True
     Dgmm_list = np.where(isgmm_list, Dgmm_list, np.nan)
 
     try:
@@ -53,8 +54,8 @@ def plot_D_paper(load_file_gmm, load_file_nogmm, if_save, show_mode, fix_axis=Fa
     for spine in ax.spines.values():
         spine.set_linewidth(1.0)
 
-    Dgmm_list_mean = D_mean(Dgmm_list)
-    Dnogmm_list_mean = D_mean(Dnogmm_list)
+    Dgmm_list_mean = 1. - D_mean(Dgmm_list)
+    Dnogmm_list_mean = 1. - D_mean(Dnogmm_list)
 
     episodes_gmm_list = list(range(Dgmm_list_mean.shape[0]))
     episodes_nogmm_list = list(range(Dnogmm_list_mean.shape[0]))
@@ -62,7 +63,7 @@ def plot_D_paper(load_file_gmm, load_file_nogmm, if_save, show_mode, fix_axis=Fa
     line1, = ax.plot(episodes_gmm_list, Dgmm_list_mean, linewidth=0.5, color=(0, 0.5, 0.8), label="with AEG")
     line2, = ax.plot(episodes_nogmm_list, Dnogmm_list_mean, linewidth=0.5, color=(0.13, 0.54, 0.13), label="with UEG")
 
-    plt.legend([line1, line2], [line1.get_label(), line2.get_label()], loc="lower left", frameon=False)
+    plt.legend([line1, line2], [line1.get_label(), line2.get_label()], loc="upper left", frameon=False)
 
     if fix_axis:
         ax.set_xlim(0, 500000)
