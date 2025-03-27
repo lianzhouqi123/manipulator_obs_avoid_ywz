@@ -18,12 +18,16 @@ show_mode = "no_show"
 success_ratio_test = False
 success_ratio_test = True
 
-threading = 20
-test_episodes = 50
+threading = 2
+test_episodes = 500
 episode_length = 500
 x_num = 8
 y_num = 16
 z_num = 1
+# goal_norm1 = np.array([0., 0., 0.])
+# goal_norm1 = np.array([0., 0.8, 0.])
+# goal_norm1 = np.array([0.8, 0., 0.])
+goal_norm1 = np.array([0.8, 0.8, 0.])
 
 # 测试选项
 deterministic_test = False
@@ -45,7 +49,7 @@ time_save = deque(maxlen=10)
 lock = Lock()
 
 
-def env_test(episodes, all_episode0, all_success0, k, seed0, x_ii0, y_ii0, z_ii0, x_num0, y_num0, z_num0):
+def env_test(episodes, all_episode0, all_success0, k, seed0, x_ii0, y_ii0, z_ii0, x_num0, y_num0, z_num0, goal_norm):
     np.random.seed(seed0)
     actor_lr = 1e-4
     critic_lr = 3e-4
@@ -84,7 +88,7 @@ def env_test(episodes, all_episode0, all_success0, k, seed0, x_ii0, y_ii0, z_ii0
         t_start = time.time()
         time_save.append(t_start)
         env.reset()
-        env.target_end = env.goal_from_norm(np.zeros([1, 3]))
+        env.target_end = env.goal_from_norm(goal_norm)
         step = 0
         for _ in range(episode_length):
             # 取robot观测
@@ -187,10 +191,10 @@ if __name__ == "__main__":
     success_ratio_list = np.ones([x_num, y_num, z_num])
     for z_ii in range(z_num):
         for y_ii in range(y_num):
-            # if y_ii >= 10 or y_ii <= 5:
+            # if y_ii >= 13 or y_ii <= -1:
             #     continue
             for x_ii in range(x_num):
-                # if x_ii >= 8:
+                # if x_ii >= 70:
                 #     continue
                 print("x:{:d}/{:d},y:{:d}/{:d},z:{:d}/{:d}:".format(x_ii, x_num, y_ii, y_num, z_ii, z_num))
                 all_episode = Value("i", 0)
@@ -200,7 +204,7 @@ if __name__ == "__main__":
                     seed = np.random.randint(0, 2 ** 31 - 1)
                     thread = Process(target=env_test,
                                      args=(test_episodes, all_episode, all_success, kk, seed, x_ii, y_ii, z_ii,
-                                           x_num, y_num, z_num))
+                                           x_num, y_num, z_num, goal_norm1))
                     threads.append(thread)
 
                     thread.start()
@@ -228,24 +232,26 @@ if __name__ == "__main__":
         all_episode.value,
         hours, minutes, seconds, t_all / all_episode.value
     )
-    env = TestEnv(show_mode=show_mode)
-
+    enva = TestEnv(show_mode=show_mode)
+    info += "归一化目标位置：{}，目标位置：{}".format(goal_norm1, enva.goal_from_norm(goal_norm1)) + "\n"
 
     for z_ii in range(z_num):
         for y_ii in range(y_num):
             for x_ii in range(x_num):
-                new_x0 = (env.rdm_pos_range[0, 1] - env.rdm_pos_range[0, 0]) / x_num * x_ii + env.rdm_pos_range[0, 0]
-                new_x1 = (env.rdm_pos_range[0, 1] - env.rdm_pos_range[0, 0]) / x_num * (x_ii + 1) + env.rdm_pos_range[
+                if success_ratio_list[x_ii, y_ii, z_ii] == 1.:
+                    continue
+                new_x0a = (enva.rdm_pos_range[0, 1] - enva.rdm_pos_range[0, 0]) / x_num * x_ii + enva.rdm_pos_range[0, 0]
+                new_x1a = (enva.rdm_pos_range[0, 1] - enva.rdm_pos_range[0, 0]) / x_num * (x_ii + 1) + enva.rdm_pos_range[
                     0, 0]
-                new_y0 = (env.rdm_pos_range[1, 1] - env.rdm_pos_range[1, 0]) / y_num * y_ii + env.rdm_pos_range[1, 0]
-                new_y1 = (env.rdm_pos_range[1, 1] - env.rdm_pos_range[1, 0]) / y_num * (y_ii + 1) + env.rdm_pos_range[
+                new_y0a = (enva.rdm_pos_range[1, 1] - enva.rdm_pos_range[1, 0]) / y_num * y_ii + enva.rdm_pos_range[1, 0]
+                new_y1a = (enva.rdm_pos_range[1, 1] - enva.rdm_pos_range[1, 0]) / y_num * (y_ii + 1) + enva.rdm_pos_range[
                     1, 0]
-                new_z0 = (env.rdm_pos_range[2, 1] - env.rdm_pos_range[2, 0]) / z_num * z_ii + env.rdm_pos_range[2, 0]
-                new_z1 = (env.rdm_pos_range[2, 1] - env.rdm_pos_range[2, 0]) / z_num * (z_ii + 1) + env.rdm_pos_range[
+                new_z0a = (enva.rdm_pos_range[2, 1] - enva.rdm_pos_range[2, 0]) / z_num * z_ii + enva.rdm_pos_range[2, 0]
+                new_z1a = (enva.rdm_pos_range[2, 1] - enva.rdm_pos_range[2, 0]) / z_num * (z_ii + 1) + enva.rdm_pos_range[
                     2, 0]
                 info += ("x={:d}，y={:d}，z={:d}, [{:.2f}, {:.2f}], [{:.2f}, {:.2f}], [{:.2f}, {:.2f}]: "
                          "总成功率为{:.2f}%\n").format(
-                    x_ii, y_ii, z_ii, new_x0, new_x1, new_y0, new_y1, new_z0, new_z1,
+                    x_ii, y_ii, z_ii, new_x0a, new_x1a, new_y0a, new_y1a, new_z0a, new_z1a,
                     100 * success_ratio_list[x_ii, y_ii, z_ii],
                 )
     info += "env_reset_state: {}".format(env_reset_state) + "\n"

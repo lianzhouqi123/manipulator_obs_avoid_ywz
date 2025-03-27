@@ -25,6 +25,10 @@ def plot_success_ratio(array, xy_space, x_no100_id, y_no100_id, rate_no100, if_s
     x_point = np.linspace(xy_space[0, 0], xy_space[0, 1], x_num + 1)
     y_point = np.linspace(xy_space[1, 0], xy_space[1, 1], y_num + 1)
 
+    # 调颜色
+    x_point = np.hstack((x_point, np.array([0.7])))
+    array = np.hstack((array, np.ones([y_point.shape[0] - 1, 1]) * 0.9))
+
     plt.pcolormesh(x_point, y_point, array, cmap='viridis', shading="flat", alpha=0.8)
 
     plt.colorbar(label='Success Rate')
@@ -36,9 +40,9 @@ def plot_success_ratio(array, xy_space, x_no100_id, y_no100_id, rate_no100, if_s
                  ha='center', va='center', color='red', fontsize=4.5)
 
     if fix_axis:
-        ax.set_xlim(0, 500000)
-        ax.set_xticks([0, 100000, 200000, 300000, 400000, 500000])
-        ax.set_ylim(0.1, 0.9)
+        ax.set_xlim(0.25, 0.65)
+        ax.set_xticks([0.25, 0.35, 0.45, 0.55, 0.65])
+        ax.set_ylim(-0.4, 0.4)
         # ax.set_yticks([0, 0.25, 0.5, 0.75, 1])
     ax.set_xlabel(r"$\it{x}$" + " (m) ")
     ax.set_ylabel(r"$\it{y}$" + " (m) ")
@@ -78,6 +82,6 @@ if __name__ == "__main__":
     # show_mode1 = "show"
 
     fix_axis1 = True
-    fix_axis1 = False
+    # fix_axis1 = False
 
     plot_success_ratio(array1, xy_space1, x_no100_id1, y_no100_id1, rate_no100a, if_save1, show_mode1, fix_axis1)

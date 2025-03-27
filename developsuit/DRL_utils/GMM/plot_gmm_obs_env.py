@@ -52,7 +52,7 @@ class Env_gmm_plot:
             # self._viewer.cam.distance = 1.75
             # self._viewer.cam.elevation = -35
             # self._viewer.cam.azimuth = 30
-            # self._viewer.cam.lookat = [0.25, 0.5, 0.5]
+            # self._viewer.cam.lookat = [0.25, 0.0, 0.5]
 
         # 控制器
         self.arm.create_controller(self.physics)

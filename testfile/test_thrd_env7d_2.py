@@ -30,7 +30,7 @@ done_sleep = True
 cnt_done = True
 
 env_reset_state = "random"
-env_reset_state = "gmm"
+# env_reset_state = "gmm"
 # env_reset_state = "difficult_stage"
 
 if success_ratio_test:
