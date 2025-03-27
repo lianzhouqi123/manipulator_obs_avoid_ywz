@@ -86,8 +86,8 @@ if __name__ == "__main__":
 
     obs_num1 = 200
 
-    env_plot.add_space(env1.goal_space, my_color_map[-1], alpha=0.1)
-    env_plot.add_space(env1.rdm_pos_range, my_color_map[-1], alpha=0.1)
+    env_plot.add_space(env1.goal_space, my_color_map[-3], alpha=0.1)
+    env_plot.add_space(env1.rdm_pos_range, my_color_map[-2], alpha=0.1)
     for ii in range(goal1.shape[0]):
         goal2 = goal1[ii]
         obspos1, obssize1 = cal_gmm_obstacle(gmm1.gmm, env1, goal2, obs_num1)
