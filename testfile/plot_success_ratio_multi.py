@@ -1,11 +1,12 @@
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
+import matplotlib.patches as patches
 from developsuit.utils.plot_utils import average_every_n, std_every_n
 from datetime import datetime
 
 
-def plot_success_ratio(array, xy_space, x_no100_id, y_no100_id, rate_no100, goal_pos,
+def plot_success_ratio(array, xy_space, goal_space, x_no100_id, y_no100_id, rate_no100, goal_pos,
                        if_save, show_mode, fix_axis=False):
     save_file = f"../fig/succ_ratio/"
 
@@ -49,10 +50,17 @@ def plot_success_ratio(array, xy_space, x_no100_id, y_no100_id, rate_no100, goal
             array_ij = array_ij.transpose()
 
             c1 = axs[i_row][i_col].pcolormesh(x_point, y_point, array_ij, cmap=cmap, shading="flat",
-                                        vmin=vmin, vmax=vmax, alpha=0.8)
-            plt.colorbar(c1, ax=axs[i_row][i_col])
+                                              vmin=vmin, vmax=vmax, alpha=0.8)
+            cbar = plt.colorbar(c1, ax=axs[i_row][i_col])
+            cbar.set_label("Success rate")
             axs[i_row][i_col].scatter(goal_pos[i_row][0], goal_pos[i_row][1], marker="D", s=3, color="blue",
                                       edgecolor="blue", linewidth=1)
+
+            # 画目标空间
+            goal_space_line = patches.Rectangle((goal_space[0, 0], goal_space[1, 0]),
+                                                goal_space[0, 1] - goal_space[0, 0], goal_space[1, 1] - goal_space[1, 0],
+                                                linewidth=0.3, edgecolor='blue', facecolor='none')
+            axs[i_row][i_col].add_patch(goal_space_line)
 
             # 标成功率
             x_no100_id_ij = x_no100_id[i_row][i_col]
@@ -62,7 +70,7 @@ def plot_success_ratio(array, xy_space, x_no100_id, y_no100_id, rate_no100, goal
             y_no100 = y_point[0] + (y_no100_id_ij + 0.5) * (y_point[1] - y_point[0])
             for jj in range(x_no100.shape[0]):
                 axs[i_row][i_col].text(x_no100[jj], y_no100[jj], f"{rate_no100_ij[jj] * 100:.1f}\%",
-                         ha='center', va='center', color='red', fontsize=4.5)
+                                       ha='center', va='center', color='red', fontsize=4.5)
 
             if fix_axis:
                 axs[i_row][i_col].set_xlim(0.25, 0.65)
@@ -79,7 +87,7 @@ def plot_success_ratio(array, xy_space, x_no100_id, y_no100_id, rate_no100, goal
     textcol_pos_col = np.ones([cols + 1]) * 0.015
     textcol_pos_row = np.array([0.06, axs_xstart[0] + axs_xlength[0] / 2, axs_xstart[1] + axs_xlength[1] / 2])
     fig.text(textcol_pos_row[0], textcol_pos_col[0], f"Goal position",
-                         ha="center", va="center", color="black")
+             ha="center", va="center", color="black")
     fig.text(textcol_pos_row[1], textcol_pos_col[1], f"Agent trained with AEG",
              ha="center", va="center", color="black")
     fig.text(textcol_pos_row[2], textcol_pos_col[2], f"Agent trained with UEG",
@@ -104,6 +112,7 @@ def plot_success_ratio(array, xy_space, x_no100_id, y_no100_id, rate_no100, goal
 
     return fig
 
+
 if __name__ == "__main__":
     x_num1 = 8
     y_num1 = 16
@@ -125,14 +134,18 @@ if __name__ == "__main__":
          np.array([9, 9, 10, 10, 10, 10, 10, 10, 10, 11, 11, 11, 11, 11, 12, 12, 12]), ],
     ]
     rate_no100a = [
-        [np.array([]), np.array([0.978, 0.998, 0.933, 0.99, 0.998, 0.985, 0.921, 0.949, 0.913 ]), ],
-        [np.array([0.996, 0.995, 0.99]), np.array([0.859, 0.205, 0.648, 0.916, 0.98, 0.992, 0.855, 0.884, 0.873, 0.897, 0.951]), ],
-        [np.array([0.998, 0.995, 0.983, 0.998]), np.array([0.985, 0.963, 0.984, 0.979, 0.86, 0.87, 0.966, 0.998, 0.998]), ],
+        [np.array([]), np.array([0.978, 0.998, 0.933, 0.99, 0.998, 0.985, 0.921, 0.949, 0.913]), ],
+        [np.array([0.996, 0.995, 0.99]),
+         np.array([0.859, 0.205, 0.648, 0.916, 0.98, 0.992, 0.855, 0.884, 0.873, 0.897, 0.951]), ],
+        [np.array([0.998, 0.995, 0.983, 0.998]),
+         np.array([0.985, 0.963, 0.984, 0.979, 0.86, 0.87, 0.966, 0.998, 0.998]), ],
         [np.array([0.949, 0.831, 0.845, 0.965, 0.998, 0.999, 0.981, 0.987]),
-         np.array([0.941, 0.999, 0.857, 0.948, 0.939, 0.887, 0.846, 0.905, 0.982, 0.999, 0.975, 0.771, 0.818, 0.984, 0.959, 0.916, 0.997]), ],
+         np.array(
+             [0.941, 0.999, 0.857, 0.948, 0.939, 0.887, 0.846, 0.905, 0.982, 0.999, 0.975, 0.771, 0.818, 0.984, 0.959,
+              0.916, 0.997]), ],
     ]
 
-    goal_pos1 = [(0.425, 0, 0.15), (0.425, 0.24, 0.15) ,(0.525, 0, 0.15), (0.525, 0.24, 0.15)]
+    goal_pos1 = [(0.425, 0, 0.15), (0.425, 0.24, 0.15), (0.525, 0, 0.15), (0.525, 0.24, 0.15)]
     for i_row1 in range(rows1):
         for i_col1 in range(cols1):
             for ii in range(x_no100_id1[i_row1][i_col1].shape[0]):
@@ -140,6 +153,7 @@ if __name__ == "__main__":
                     = rate_no100a[i_row1][i_col1][ii]
 
     xy_space1 = np.array([[0.25, 0.65], [-0.4, 0.4]])
+    goal_space1 = np.array([[0.35, 0.55], [-0.3, 0.3]])
 
     isgmm_only1 = True
     # isgmm_only1 = False
@@ -153,5 +167,5 @@ if __name__ == "__main__":
     fix_axis1 = True
     # fix_axis1 = False
 
-    plot_success_ratio(array1, xy_space1, x_no100_id1, y_no100_id1, rate_no100a, goal_pos1,
+    plot_success_ratio(array1, xy_space1, goal_space1, x_no100_id1, y_no100_id1, rate_no100a, goal_pos1,
                        if_save1, show_mode1, fix_axis1)
