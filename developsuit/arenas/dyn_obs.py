@@ -51,7 +51,7 @@ class Dyn_Obs:
 
     def obstacle_detach(self):
         for obs in self.obstacles:
-            obs.body.mjcf_model.detach()
+            obs.detach()
 
     def obstacle_set_pos(self, physics, obs_pos=None):
         # rdm_range = [[xmin, xmax], [ymin, ymax]]
