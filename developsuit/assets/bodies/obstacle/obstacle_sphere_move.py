@@ -25,6 +25,10 @@ class Obstacle:
         self.framebody = self.axis.attach(self.body)
         self.size = size
 
+    def detach(self):
+        self.body.mjcf_model.detach()
+        self.axis.detach()
+
     def set_pos(self, physics, pos):
         physics.bind(self.joints).qpos[:] = pos
 

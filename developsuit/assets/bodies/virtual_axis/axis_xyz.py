@@ -23,6 +23,11 @@ class Axis_xyz:
         frame_child = self.axis_z.mjcf_model.attach(child.mjcf_model)
         return frame_child
 
+    def detach(self):
+        self.axis_z.mjcf_model.detach()
+        self.axis_y.mjcf_model.detach()
+        self.axis_x.mjcf_model.detach()
+
     @property
     def geom(self):
         return [self.axis_x.geom, self.axis_y.geom, self.axis_z.geom]

@@ -101,7 +101,7 @@ class Env(SingleArmDynObs):
             target_end, obs_pos, obs_velyz, obs_freeze_step = (
                 env_info[:, 0:3], env_info[:, 3:6], env_info[:, 6:8], env_info[:, 8:9])
             # 初始速度加上x轴
-            obs_ini_vel = np.vstack((np.zeros([1, 1]), obs_velyz))
+            obs_ini_vel = np.hstack((np.zeros([1]), obs_velyz.reshape([-1]))).reshape([1, 3])
 
             # 初始化环境
             super().init_env(obs_pos=obs_pos, obs_size=self.rdm_size_range[0, 0].reshape([-1, 1]),
@@ -166,7 +166,7 @@ class Env(SingleArmDynObs):
         obs_freeze_step_norm = env_info_norm[:, 8:9]
         obs_freeze_step = (obs_freeze_step_norm + 1) * self.obs_freeze_step_max / 2
 
-        env_info = np.vstack((target_end, obs_pos, obs_velyz, obs_freeze_step))
+        env_info = np.hstack((target_end, obs_pos, obs_velyz, obs_freeze_step))
 
         return env_info
 
