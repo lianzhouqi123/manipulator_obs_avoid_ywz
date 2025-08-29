@@ -34,7 +34,7 @@ class Rdm_Obs:
 
         if obs_size is not None:
             self.obs_num = obs_size.shape[0]
-        self.obstacles = [Obstacle(self.arena)] * self.obs_num
+        self.obstacles = [Obstacle(self.arena)]
         self.obs_sizes = []
         self.obs_poses = []
 

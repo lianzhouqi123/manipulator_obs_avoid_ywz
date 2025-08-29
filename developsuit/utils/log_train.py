@@ -1,7 +1,7 @@
 import inspect
 from datetime import datetime
 import os
-from developsuit.envs.single_arm7d_obsavoid import SingleArm7dObsAvoid
+from developsuit.envs.arm7d.single_arm7d_obsavoid import SingleArm7dObsAvoid
 
 
 # from developsuit.envs.MAPPO_env4_2 import env
