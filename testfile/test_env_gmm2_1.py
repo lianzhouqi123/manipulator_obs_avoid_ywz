@@ -1,10 +1,6 @@
-import math as m
 import time
 
-import numpy as np
-import matplotlib.pyplot as plt
 from developsuit.envs.env_gmm_2_1 import Env
-from developsuit.utils.kine import *
 from developsuit.utils.transform_utils import *
 # yong lai jie tu
 

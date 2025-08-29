@@ -1,8 +1,4 @@
-import math as m
-import numpy as np
-import matplotlib.pyplot as plt
 from developsuit.envs.single_arm7d_obsavoid import SingleArm7dObsAvoid
-from developsuit.utils.kine import *
 from developsuit.utils.transform_utils import *
 
 

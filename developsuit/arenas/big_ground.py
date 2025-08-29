@@ -3,9 +3,10 @@ import numpy as np
 
 
 class Arena:  # 场景初始化
-    def __init__(self) -> None:
+    def __init__(self, timestep=0.01, g=np.array([0, 0, -9.8])) -> None:
         self._mjcf_model = mjcf.RootElement()
-        self._mjcf_model.option.timestep = 0.010
+        self._mjcf_model.option.timestep = timestep
+        self._mjcf_model.option.gravity = g
         self._mjcf_model.option.flag.warmstart = "enable"
 
         self.size_ground = np.array([4, 8])
