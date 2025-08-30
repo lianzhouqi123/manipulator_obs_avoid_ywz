@@ -111,7 +111,8 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
             buffer["rewards"][i_step] = rewards
             buffer["dones"][i_step] = dones
 
-            data = env.env_info()
+            # data = env.env_info()
+            data = None
             if data is None:
                 have_data.append(False)
             else:
