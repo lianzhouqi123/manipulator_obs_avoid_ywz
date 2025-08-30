@@ -17,7 +17,7 @@ class Env(SingleArmDynObs):
         self.obs_dim_robot = 23
         self.action_dim_robot = 7
         self.obs_critic_dim = self.obs_dim_robot
-        self.arm_vel_max_step = np.array([0.05] * self.arm.num_joints)
+        self.arm_vel_max_step = np.array([0.03] * self.arm.num_joints)
         self.action_max = self.arm_vel_max_step
         self.env_create_info_size = 9
 
@@ -120,7 +120,7 @@ class Env(SingleArmDynObs):
         self.robots_ctrl(joint_steps=action)
         self.physics_step()
 
-        reward, flag_arrive, cnt = self.get_reward(test)
+        reward, flag_arrive, cnt = self.get_reward(action, test)
         done = flag_arrive
         terminate = flag_arrive
 
@@ -235,7 +235,7 @@ class Env(SingleArmDynObs):
 
         return observation.reshape([-1])
 
-    def get_reward(self, test=False):
+    def get_reward(self, action, test=False):
         R_Is_Cnt = -15
 
         # 到达奖励
@@ -250,10 +250,13 @@ class Env(SingleArmDynObs):
             R_Cnt = np.zeros([1])
             cnt = False
 
+        # 动作奖励
+        R_A = self.get_reward_action(action)
+
         # 障碍奖励
         R_obstacle = self.get_reward_robot_obs()
 
-        reward = R_T + R_obstacle + R_Cnt
+        reward = R_T + R_obstacle + R_Cnt + R_A
         reward[flag_arrive] = R_T[flag_arrive]
 
         reward /= 3
@@ -289,6 +292,12 @@ class Env(SingleArmDynObs):
         flag_arrive[dis_t < dis_min_t] = True
 
         return R_T, flag_arrive, dis_t
+
+    def get_reward_action(self, action):
+        c_A = 10
+        R_A = - c_A *  np.linalg.norm(action)
+
+        return R_A
 
     def get_reward_robot_obs(self):
         delta_o1, delta_o2, delta_o3 = 0.1, 0.4, 0.2
