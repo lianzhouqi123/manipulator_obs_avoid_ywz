@@ -56,8 +56,8 @@ if success_ratio_test:
 
 log_file_all = "../../log/dyn/"
 ###########################################################
-actor_lr = 1e-3
-critic_lr = 3e-3
+actor_lr = 3e-4
+critic_lr = 9e-4
 min_lr = 0
 reward_stop_n = 1e7
 gamma = 0.98
