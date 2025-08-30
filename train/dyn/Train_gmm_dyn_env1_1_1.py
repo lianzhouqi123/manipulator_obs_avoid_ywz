@@ -70,11 +70,11 @@ good_sample_low_rate_end = -0.3
 good_sample_high_rate_start = 1.0
 
 good_sample_high_rate_end = 0.0
-pre_train_epoch = 2000
+pre_train_epoch = 500
 explore_rate = 0.4
 explore_rate_pre = 0.7
 goal_save_radius = 1e-3
-half_timestep = 400  # 回合数半衰期
+half_timestep = 250  # 回合数半衰期
 decay_rate_time = 0.5  # 半衰期时剩的量
 half_DR = 0.3  # 难度值半衰点
 decay_halftime_DR = 5  # 半衰点半衰时长
