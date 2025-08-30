@@ -1,7 +1,7 @@
-训练开始时间为：2025-08-29 19:33:43
-训练结束时间为：2025-08-29 19:34:49
-共训练500个循环，共执行200000个步长，总训练时间为：0h:1m:5s，平均单循环时间：1.315s
-reward_scale_parameter: n = 200000, m = -0.2415, s = 0.3920
+训练开始时间为：2025-08-29 23:47:06
+训练结束时间为：2025-08-30 05:20:28
+共训练200000个循环，共执行60000000个步长，总训练时间为：5h:33m:22s，平均单循环时间：1.000s
+reward_scale_parameter: n = 10002000, m = 0.0435, s = 0.6238
 
 #########################################################################
 
@@ -22,8 +22,8 @@ load_file_path : None
 训练使用的超参数
 
 threading : 10
-episodes : 50
-episode_length : 400
+episodes : 20000
+episode_length : 300
 actor_lr : 0.0001
 critic_lr : 0.0003
 min_lr : 0
@@ -149,7 +149,8 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
             buffer["rewards"][i_step] = rewards
             buffer["dones"][i_step] = dones
 
-            data = env.env_info()
+            # data = env.env_info()
+            data = None
             if data is None:
                 have_data.append(False)
             else:
@@ -814,7 +815,7 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
         obs_freeze_step_norm = env_info_norm[:, 8:9]
         obs_freeze_step = (obs_freeze_step_norm + 1) * self.obs_freeze_step_max / 2
 
-        env_info = np.vstack((target_end, obs_pos, obs_velyz, obs_freeze_step))
+        env_info = np.hstack((target_end, obs_pos, obs_velyz, obs_freeze_step))
 
         return env_info
 
@@ -1113,7 +1114,7 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
             target_end, obs_pos, obs_velyz, obs_freeze_step = (
                 env_info[:, 0:3], env_info[:, 3:6], env_info[:, 6:8], env_info[:, 8:9])
             # 初始速度加上x轴
-            obs_ini_vel = np.vstack((np.zeros([1, 1]), obs_velyz))
+            obs_ini_vel = np.hstack((np.zeros([1]), obs_velyz.reshape([-1]))).reshape([1, 3])
 
             # 初始化环境
             super().init_env(obs_pos=obs_pos, obs_size=self.rdm_size_range[0, 0].reshape([-1, 1]),
