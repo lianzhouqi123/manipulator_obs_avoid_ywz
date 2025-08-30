@@ -17,7 +17,7 @@ class Env(SingleArmDynObs):
         self.obs_dim_robot = 23
         self.action_dim_robot = 7
         self.obs_critic_dim = self.obs_dim_robot
-        self.arm_vel_max_step = np.array([0.01] * self.arm.num_joints)
+        self.arm_vel_max_step = np.array([0.05] * self.arm.num_joints)
         self.action_max = self.arm_vel_max_step
         self.env_create_info_size = 9
 
@@ -25,10 +25,10 @@ class Env(SingleArmDynObs):
         self.target_range = np.array([[0.3, 0.55], [-0.3, 0.3], [0.1, 0.2]])
         self.goal_space = np.array([[0.3, 0.55], [-0.3, 0.3], [0.1, 0.2]])
 
-        self.rdm_pos_range = np.array([[0.25, 0.65],
+        self.rdm_pos_range = np.array([[0.2, 0.45],
                                        [-0.4, 0.4],
                                        [1.00, 1.1], ]) #  随机初始化的范围
-        self.norm_pos_range = np.array([[0.25, 0.65], [-0.8, 0.8], [0., 1.5]]) #  过程中归一化的范围
+        self.norm_pos_range = np.array([[0.2, 0.45], [-0.8, 0.8], [0., 1.5]]) #  过程中归一化的范围
         self.rdm_size_range = np.array([[0.03, 0.03], ])
         self.obstacle_arena.set_property(rdm_pos_range=self.rdm_pos_range, rdm_size_range=self.rdm_size_range)
 
@@ -291,8 +291,8 @@ class Env(SingleArmDynObs):
         return R_T, flag_arrive, dis_t
 
     def get_reward_robot_obs(self):
-        delta_o1, delta_o2, delta_o3 = 0.1, 0.25, 0.15
-        c_O = 1 / 1
+        delta_o1, delta_o2, delta_o3 = 0.1, 0.4, 0.2
+        c_O = 2 / 1
 
         # 障碍奖励
         dis_obstacle = np.min(self.obs_dis, keepdims=True)

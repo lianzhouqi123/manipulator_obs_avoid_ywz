@@ -15,7 +15,7 @@ class Env(SingleArm7dObsAvoid):
         self.obs_dim_robot = 20
         self.action_dim_robot = 7
         self.obs_critic_dim = self.obs_dim_robot
-        self.arm_vel_max_step = np.array([0.05] * self.arm.num_joints)
+        self.arm_vel_max_step = np.array([0.01] * self.arm.num_joints)
         self.action_max = self.arm_vel_max_step
         self.env_create_info_size = 3 + 3
 

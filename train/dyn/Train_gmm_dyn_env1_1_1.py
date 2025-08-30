@@ -21,12 +21,12 @@ from developsuit.DRL_utils.utils.MeadStd import *
 run_mode = "train"
 # run_mode = "test"
 
-load_file_test = "../../result/dyn/102/"
+load_file_test = "../../result/dyn/104/"
 
 load_file_train = "../../result/dyn/101/"
 load_file_train = None
 
-save_file = "../../result/dyn/102/"
+save_file = "../../result/dyn/104/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
@@ -45,7 +45,7 @@ cal_DR = True
 
 env_reset_state = "random"
 # env_reset_state = "edge"
-# env_reset_state = "gmm"
+env_reset_state = "gmm"
 # env_reset_state = "difficult_stage"
 
 if success_ratio_test:
@@ -56,8 +56,8 @@ if success_ratio_test:
 
 log_file_all = "../../log/dyn/"
 ###########################################################
-actor_lr = 1e-4
-critic_lr = 3e-4
+actor_lr = 1e-3
+critic_lr = 3e-3
 min_lr = 0
 reward_stop_n = 1e7
 gamma = 0.98
@@ -68,7 +68,6 @@ buffer_save_1epi_max = 20
 good_sample_low_rate_start = 0.7
 good_sample_low_rate_end = -0.3
 good_sample_high_rate_start = 1.0
-
 good_sample_high_rate_end = 0.0
 pre_train_epoch = 500
 explore_rate = 0.4
@@ -88,7 +87,7 @@ save_epi_list = []
 ppo_epoch = 140
 data_chunk_length = 40
 threading = 10
-episodes = 20000
+episodes = 15000
 episode_length = 300
 
 env = Env(show_mode=show_mode)
@@ -268,11 +267,8 @@ elif run_mode == "test":
             reward_total += reward.mean()
             if step == episode_length - 1:
                 done = True
-            if cnt_done and done_stop and contact:
-                print("Cnt =_=!")
-                if done_sleep:
-                    time.sleep(0.1)
-                break
+            if cnt_done and contact:
+                done = True
             if done:
                 print(step)
                 if contact:

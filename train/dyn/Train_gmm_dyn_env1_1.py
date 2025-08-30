@@ -19,18 +19,18 @@ from developsuit.DRL_utils.utils.MeadStd import *
 # 不同pre_train
 # 注意修改runner中的env
 run_mode = "train"
-run_mode = "test"
+# run_mode = "test"
 
-load_file_test = "../../result/dyn/101/"
+load_file_test = "../../result/dyn/103/"
 
 load_file_train = "../../result/dyn/101/"
 load_file_train = None
 
-save_file = "../../result/dyn/101/"
+save_file = "../../result/dyn/103/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
-# show_mode = "no_show"
+show_mode = "no_show"
 
 success_ratio_test = False
 # success_ratio_test = True
@@ -56,8 +56,8 @@ if success_ratio_test:
 
 log_file_all = "../../log/dyn/"
 ###########################################################
-actor_lr = 1e-4
-critic_lr = 3e-4
+actor_lr = 1e-3
+critic_lr = 3e-3
 min_lr = 0
 reward_stop_n = 1e7
 gamma = 0.98
@@ -73,7 +73,7 @@ pre_train_epoch = 500000
 explore_rate = 0.4
 explore_rate_pre = 0.7
 goal_save_radius = 1e-3
-half_timestep = 400  # 回合数半衰期
+half_timestep = 250  # 回合数半衰期
 decay_rate_time = 0.5  # 半衰期时剩的量
 half_DR = 0.3  # 难度值半衰点
 decay_halftime_DR = 5  # 半衰点半衰时长
@@ -87,7 +87,7 @@ save_epi_list = []
 ppo_epoch = 140
 data_chunk_length = 40
 threading = 10
-episodes = 20000
+episodes = 15000
 episode_length = 300
 
 env = Env(show_mode=show_mode)
@@ -267,11 +267,8 @@ elif run_mode == "test":
             reward_total += reward.mean()
             if step == episode_length - 1:
                 done = True
-            if cnt_done and done_stop and contact:
-                print("Cnt =_=!")
-                if done_sleep:
-                    time.sleep(0.1)
-                break
+            if cnt_done and contact:
+                done = True
             if done:
                 print(step)
                 if contact:
