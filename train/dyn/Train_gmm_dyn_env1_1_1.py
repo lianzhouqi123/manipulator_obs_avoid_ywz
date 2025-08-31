@@ -21,12 +21,12 @@ from developsuit.DRL_utils.utils.MeadStd import *
 run_mode = "train"
 # run_mode = "test"
 
-load_file_test = "../../result/dyn/104/"
+load_file_test = "../../result/dyn/106/"
 
 load_file_train = "../../result/dyn/101/"
 load_file_train = None
 
-save_file = "../../result/dyn/104/"
+save_file = "../../result/dyn/106/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
@@ -45,7 +45,7 @@ cal_DR = True
 
 env_reset_state = "random"
 # env_reset_state = "edge"
-env_reset_state = "gmm"
+# env_reset_state = "gmm"
 # env_reset_state = "difficult_stage"
 
 if success_ratio_test:

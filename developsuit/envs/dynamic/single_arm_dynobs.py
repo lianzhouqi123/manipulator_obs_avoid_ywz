@@ -265,3 +265,17 @@ class SingleArmDynObs:
         cnt_id = np.array(cnt_id).reshape([-1, 2])
 
         return cnt_id
+
+    @property
+    def is_cnt_obs_ground(self):
+        cnt_id_obs_ground = np.array([[self.ground_geom_id[0], obstacle_id]
+                  for obstacle_id in self.obstacles_id]).reshape([-1, 2])  # 所有障碍物与地面的接触编号对
+        cnt_id_all = np.array(self.contact.geom).reshape([-1, 2])  # 所有实际接触的编号对
+        cnt = False
+        for row in cnt_id_all:
+            # 判断每一行是否出现障碍物与地面的接触
+            if np.any(np.all(cnt_id_obs_ground == row, axis=1)):
+                cnt = True
+                break
+
+        return cnt
