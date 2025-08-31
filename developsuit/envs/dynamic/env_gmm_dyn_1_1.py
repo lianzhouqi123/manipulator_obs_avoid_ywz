@@ -121,8 +121,8 @@ class Env(SingleArmDynObs):
         self.physics_step()
 
         reward, flag_arrive, cnt = self.get_reward(action, test)
-        done = flag_arrive
-        terminate = flag_arrive
+        done = np.logical_and(flag_arrive, self.is_cnt_obs_ground)
+        terminate = done.copy()
 
         return reward, done, terminate, cnt
 
@@ -236,29 +236,17 @@ class Env(SingleArmDynObs):
         return observation.reshape([-1])
 
     def get_reward(self, action, test=False):
-        R_Is_Cnt = -15
-
         # 到达奖励
         R_T, flag_arrive, dis_t = self.get_reward_arrive(test)
         self.dis_t_old = dis_t.copy()
-
-        # R_Cnt 碰撞奖励
-        if self.cnt_id.size != 0:
-            R_Cnt = np.array([R_Is_Cnt])
-            cnt = True
-        else:
-            R_Cnt = np.zeros([1])
-            cnt = False
 
         # 动作奖励
         R_A = self.get_reward_action(action)
 
         # 障碍奖励
-        R_obstacle = self.get_reward_robot_obs()
+        R_obstacle, cnt = self.get_reward_robot_obs()
 
-        reward = R_T + R_obstacle + R_Cnt + R_A
-        reward[flag_arrive] = R_T[flag_arrive]
-
+        reward = R_T + R_obstacle + R_A
         reward /= 3
 
         return reward, flag_arrive, cnt
@@ -268,7 +256,7 @@ class Env(SingleArmDynObs):
             dis_min_t = 0.05
         else:
             dis_min_t = 0.02
-        R_Arrive = 10
+        R_Arrive = 1
         c_T, c_T2, c_T3 = 3, 0, -2
 
         # 算每个follower的目标位置
@@ -294,26 +282,39 @@ class Env(SingleArmDynObs):
         return R_T, flag_arrive, dis_t
 
     def get_reward_action(self, action):
-        c_A = 10
+        c_A = 30
         R_A = - c_A *  np.linalg.norm(action)
 
         return R_A
 
     def get_reward_robot_obs(self):
+        safe_dis = 0.1
         delta_o1, delta_o2, delta_o3 = 0.1, 0.4, 0.2
-        c_O = 2 / 1
+        c_O = 1 / 1
+        R_Is_Cnt = -25
+
+        # 保持安全距离
+        obs_dis_safe = self.obs_dis - safe_dis
 
         # 障碍奖励
-        dis_obstacle = np.min(self.obs_dis, keepdims=True)
+        dis_obstacle = np.min(obs_dis_safe, keepdims=True)
         R_obstacle = np.zeros([1])
 
         # dis_obstacle < delta_o1
-        R_obstacle[dis_obstacle < delta_o1] = -0.5 * (
+        logic1 = dis_obstacle < delta_o1
+        R_obstacle[logic1] = -0.5 * (
                 1 / (delta_o1 + delta_o3) - 1 / (delta_o2 + delta_o3)) ** 2
         # dis_obstacle < delta_o2
-        logic1 = np.logical_and(delta_o1 <= dis_obstacle, dis_obstacle < delta_o2)
-        R_obstacle[logic1] = -0.5 * (1 / (dis_obstacle[logic1] + delta_o3) - 1 / (delta_o2 + delta_o3)) ** 2
+        logic2 = np.logical_and(delta_o1 <= dis_obstacle, dis_obstacle < delta_o2)
+        R_obstacle[logic2] = -0.5 * (1 / (dis_obstacle[logic2] + delta_o3) - 1 / (delta_o2 + delta_o3)) ** 2
 
         R_obstacle *= c_O
 
-        return R_obstacle
+        # 小于safe dis
+        R_obstacle[dis_obstacle <= 0] += R_Is_Cnt
+        if np.sum(dis_obstacle <= 0) > 0:
+            cnt = True
+        else:
+            cnt = False
+
+        return R_obstacle, cnt
