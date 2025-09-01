@@ -124,6 +124,10 @@ class Env(SingleArmDynObs):
         done = np.logical_and(flag_arrive, self.is_cnt_obs_ground)
         terminate = done.copy()
 
+        R_terminate = 15
+        if terminate[0]:
+            reward += R_terminate
+
         return reward, done, terminate, cnt
 
     def env_info(self):
@@ -282,7 +286,7 @@ class Env(SingleArmDynObs):
         return R_T, flag_arrive, dis_t
 
     def get_reward_action(self, action):
-        c_A = 30
+        c_A = 20
         R_A = - c_A *  np.linalg.norm(action)
 
         return R_A
