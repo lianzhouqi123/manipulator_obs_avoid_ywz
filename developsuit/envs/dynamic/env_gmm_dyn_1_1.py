@@ -245,7 +245,7 @@ class Env(SingleArmDynObs):
         self.dis_t_old = dis_t.copy()
 
         # 动作奖励
-        R_A = self.get_reward_action(action)
+        R_A = self.get_reward_action()
 
         # 障碍奖励
         R_obstacle, cnt = self.get_reward_robot_obs()
@@ -261,7 +261,7 @@ class Env(SingleArmDynObs):
         else:
             dis_min_t = 0.02
         R_Arrive = 1
-        c_T, c_T2, c_T3 = 1, 0, -0.3
+        c_T, c_T2, c_T3 = 3, 0, -2
 
         # 算每个follower的目标位置
         target_ref_end = self.target_end - self.arm_xpos
@@ -285,9 +285,9 @@ class Env(SingleArmDynObs):
 
         return R_T, flag_arrive, dis_t
 
-    def get_reward_action(self, action):
-        c_A = 20
-        R_A = - c_A *  np.linalg.norm(action)
+    def get_reward_action(self):
+        c_A = 0.1
+        R_A = - c_A * np.linalg.norm(self.arm_qvel)
 
         return R_A
 
