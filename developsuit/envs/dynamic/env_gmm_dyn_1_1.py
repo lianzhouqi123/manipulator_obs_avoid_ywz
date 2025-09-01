@@ -27,8 +27,8 @@ class Env(SingleArmDynObs):
 
         self.rdm_pos_range = np.array([[0.2, 0.45],
                                        [-0.4, 0.4],
-                                       [1.00, 1.1], ]) #  随机初始化的范围
-        self.norm_pos_range = np.array([[0.2, 0.45], [-0.8, 0.8], [0., 1.5]]) #  过程中归一化的范围
+                                       [1.50, 1.6], ]) #  随机初始化的范围
+        self.norm_pos_range = np.array([[0.2, 0.45], [-0.8, 0.8], [0., 2.]]) #  过程中归一化的范围
         self.rdm_size_range = np.array([[0.03, 0.03], ])
         self.obstacle_arena.set_property(rdm_pos_range=self.rdm_pos_range, rdm_size_range=self.rdm_size_range)
 
@@ -120,7 +120,7 @@ class Env(SingleArmDynObs):
         self.robots_ctrl(joint_steps=action)
         self.physics_step()
 
-        reward, flag_arrive, cnt = self.get_reward(action, test)
+        reward, flag_arrive, cnt = self.get_reward(test)
         done = np.logical_and(flag_arrive, self.is_cnt_obs_ground)
         terminate = done.copy()
 
@@ -239,7 +239,7 @@ class Env(SingleArmDynObs):
 
         return observation.reshape([-1])
 
-    def get_reward(self, action, test=False):
+    def get_reward(self, test=False):
         # 到达奖励
         R_T, flag_arrive, dis_t = self.get_reward_arrive(test)
         self.dis_t_old = dis_t.copy()
@@ -251,7 +251,6 @@ class Env(SingleArmDynObs):
         R_obstacle, cnt = self.get_reward_robot_obs()
 
         reward = R_T + R_obstacle + R_A
-        reward /= 3
 
         return reward, flag_arrive, cnt
 
@@ -261,20 +260,16 @@ class Env(SingleArmDynObs):
         else:
             dis_min_t = 0.02
         R_Arrive = 1
-        c_T, c_T2, c_T3 = 3, 0, -2
 
         # 算每个follower的目标位置
         target_ref_end = self.target_end - self.arm_xpos
         dis_t = np.linalg.norm(target_ref_end, axis=1)
 
-        R_T = np.zeros([1])
         # self.dis_t_old - dis_t > 0
-        logic1 = (self.dis_t_old - dis_t) > 0
-        R_T[logic1] = 100 * (self.dis_t_old - dis_t)[logic1]
-        R_T[logic1] = np.clip(R_T[logic1], -1e6, 1)
+        R_T = 10 * (self.dis_t_old - dis_t)
         # self.dis_t_old - dis_t <= 0, dis_t_ii < delta
-        logic2 = (self.dis_t_old - dis_t) <= 0
-        R_T[logic2] = -c_T * dis_t[logic2] ** 2 / 2 + c_T3
+        # logic2 = (self.dis_t_old - dis_t) <= 0
+        # R_T[logic2] -= 0.1
 
         # dis_t < dis_min_t
         R_T[dis_t < dis_min_t] = R_Arrive
@@ -286,13 +281,13 @@ class Env(SingleArmDynObs):
         return R_T, flag_arrive, dis_t
 
     def get_reward_action(self):
-        c_A = 0.1
+        c_A = 0.01
         R_A = - c_A * np.linalg.norm(self.arm_qvel)
 
         return R_A
 
     def get_reward_robot_obs(self):
-        safe_dis = 0.1
+        safe_dis = 0.05
         delta_o1, delta_o2, delta_o3 = 0.1, 0.4, 0.2
         c_O = 1 / 1
         R_Is_Cnt = -25
