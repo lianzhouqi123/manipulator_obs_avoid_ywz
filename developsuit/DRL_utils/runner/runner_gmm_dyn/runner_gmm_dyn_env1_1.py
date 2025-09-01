@@ -411,7 +411,8 @@ class Runner_gmm_dyn_env1_1:
                     self.gmm_model.get_n_components_from_buffer(self.n_components_range, self.buffer_gmm)
                     print("更新GMM分布数量为：{}".format(self.gmm_model.n_components))
                 if epi % self.n_fit_gmm == 0:
-                    self.gmm_model.fit_from_buffer(self.buffer_gmm)
+                    if self.buffer_gmm.data_num >= self.n_components_range[-1]:
+                        self.gmm_model.fit_from_buffer(self.buffer_gmm)
             # 存数据
             self.value_loss_all.append(sum(value_losses)/len(value_losses))
             self.policy_loss_all.append(sum(policy_losses)/len(policy_losses))
