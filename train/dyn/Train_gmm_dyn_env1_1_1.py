@@ -16,17 +16,16 @@ from testfile.plot_value_loss import plot_value_loss
 from testfile.plot_D import plot_D
 from developsuit.DRL_utils.utils.MeadStd import *
 
-# 不同pre_train
-# 注意修改runner中的env
+# 自身碰撞
 run_mode = "train"
 # run_mode = "test"
 
-load_file_test = "../../result/dyn/106/"
+load_file_test = "../../result/dyn/110/"
 
 load_file_train = "../../result/dyn/101/"
 load_file_train = None
 
-save_file = "../../result/dyn/106/"
+save_file = "../../result/dyn/110/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
