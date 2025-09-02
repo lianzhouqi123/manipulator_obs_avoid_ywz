@@ -21,12 +21,12 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
     np.random.seed(seed)
     # 创建策略
     (obs_dim, act_dim, max_act, critic_obs_dim,
-     actor_lr, critic_lr, ppo_epoch, data_chunk_length) = policy_create
+     actor_lr, critic_lr, ppo_epoch, mini_batch_size) = policy_create
     device = "cpu"
 
     actor = Actor(obs_dim, act_dim, max_act, device)
     critic = Critic(critic_obs_dim, device)
-    policy = PPO(actor, critic, actor_lr, critic_lr, ppo_epoch, data_chunk_length, device, seed=seed_policy)
+    policy = PPO(actor, critic, actor_lr, critic_lr, ppo_epoch, mini_batch_size, device, seed=seed_policy)
 
     # 创建环境
     env = Env(show_mode="no_show")
