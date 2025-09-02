@@ -46,6 +46,9 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
         para = io.BytesIO(policy_critic_queue.get())
         para.seek(0)
         policy.critic.load_state_dict(torch.load(para, map_location="cpu", weights_only=True))
+
+        policy.prep_rollout()
+
         if n < reward_stop_n:
             [n, mean, S] = r_scal_para_queue.get()
             reward_scal.set(n, mean, S)
@@ -84,7 +87,6 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
 
             # 计算robot动作
             with torch.no_grad():
-                policy.prep_rollout()
                 actions, action_log_probs, action_norms = policy.get_actions(obs, deterministic=False)
                 actions, action_log_probs, action_norms = \
                     _t2n(actions), _t2n(action_log_probs), _t2n(action_norms)
@@ -112,7 +114,7 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
             buffer["dones"][i_step] = dones
 
             data = env.env_info()
-            # data = None
+
             if data is None:
                 have_data.append(False)
             else:
@@ -122,11 +124,21 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
             with lock:
                 all_step.value = all_step.value + 1
 
+            if dones[0, 0, 0]:
+                buffer["obs"] = buffer["obs"][0: i_step+1]
+                buffer["critic_obs"] = buffer["critic_obs"][0: i_step + 1]
+                buffer["actions"] = buffer["actions"][0: i_step + 1]
+                buffer["action_log_probs"] = buffer["action_log_probs"][0: i_step + 1]
+                buffer["action_norms"] = buffer["action_norms"][0: i_step + 1]
+                buffer["values"] = buffer["values"][0: i_step + 2]
+                buffer["rewards"] = buffer["rewards"][0: i_step + 1]
+                buffer["dones"] = buffer["dones"][0: i_step + 1]
+                break
+
         # 计算return
         # 计算T+1的value
         obs_critic = np.expand_dims(np.expand_dims(env.get_obs(), axis=0), axis=0)
         with torch.no_grad():
-            # policy.prep_rollout()
             buffer["values"][-1] = _t2n(policy.get_values(obs_critic))
         # 计算 Q 值
         reward_long_all = np.zeros([buffer["rewards"].shape[0]])
@@ -143,6 +155,7 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
             buffer["returns"][step] = gae + buffer["values"][step]
             reward_long_all[step] = reward_long.reshape([])
 
+        buffer["returns"] = buffer["returns"][0: buffer["rewards"].shape[0]]
         buffer["values"] = buffer["values"][0:-1]
 
         # 计算gmm label
