@@ -83,8 +83,8 @@ reward_long_max_epi = 500
 save_epi_list = []
 # save_epi_list = [5010, 10000, 15000, 20000, 25000, 30000, 35000, 40000, 45000]
 
-ppo_epoch = 140
-data_chunk_length = 40
+ppo_epoch = 5
+mini_batch_size = 256
 threading = 10
 episodes = 15000
 episode_length = 300
@@ -92,7 +92,7 @@ episode_length = 300
 env = Env(show_mode=show_mode)
 
 param_train = {"threading": threading, "episodes": episodes, "episode_length": episode_length,
-               "actor_lr": actor_lr, "critic_lr": critic_lr, "min_lr": min_lr, "data_chunk_length": data_chunk_length,
+               "actor_lr": actor_lr, "critic_lr": critic_lr, "min_lr": min_lr, "mini_batch_size": mini_batch_size,
                "gamma": gamma, "gae_lambda": gae_lambda, "ppo_epoch": ppo_epoch,
                "n_fit_gmm": n_fit_gmm, "explore_rate": explore_rate, "explore_rate_pre": explore_rate_pre,
                "change_n_components": change_n_components, "n_components_range": n_components_range,
@@ -118,11 +118,11 @@ env_create_info_size = env.env_create_info_size
 
 actor = Actor(obs_dim, act_dim, max_act, device)
 critic = Critic(critic_obs_dim, device)
-policy = PPO(actor, critic, actor_lr, critic_lr, ppo_epoch, data_chunk_length, device)
+policy = PPO(actor, critic, actor_lr, critic_lr, ppo_epoch, mini_batch_size, device)
 
 if run_mode == "train":
     policy_create = (obs_dim, act_dim, max_act, critic_obs_dim,
-                     actor_lr, critic_lr, ppo_epoch, data_chunk_length)
+                     actor_lr, critic_lr, ppo_epoch, mini_batch_size)
     buffer = Buffer()
 
     gmm_model = GMM_model()

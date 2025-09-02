@@ -5,7 +5,7 @@ from developsuit.DRL_utils.utils.util import update_linear_schedule
 
 
 class PPO:
-    def __init__(self, actor, critic, actor_lr, critic_lr, ppo_epoch, data_chunk_length, device, seed=None):
+    def __init__(self, actor, critic, actor_lr, critic_lr, ppo_epoch, mini_batch_size, device, seed=None):
         self.device = device
         self.actor_lr = actor_lr
         self.critic_lr = critic_lr
@@ -19,7 +19,7 @@ class PPO:
                                                  weight_decay=0)
 
         self.ppo_epoch = ppo_epoch
-        self.data_chunk_length = data_chunk_length
+        self.mini_batch_size = mini_batch_size
         self.clip_param = 0.2
         self.num_mini_batch = 1
         self.entropy_coef = 1e-3
@@ -103,7 +103,7 @@ class PPO:
         policy_losses = []
 
         for _ in range(self.ppo_epoch):
-            data_generator = buffer.mpl_generator(advantages, self.num_mini_batch, self.data_chunk_length)
+            data_generator = buffer.mpl_generator(advantages, self.num_mini_batch, self.mini_batch_size)
 
             for sample in data_generator:
                 value_loss, policy_loss = self.ppo_update(sample)
