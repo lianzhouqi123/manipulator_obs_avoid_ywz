@@ -289,7 +289,7 @@ class Env(SingleArmDynObs):
     def get_reward_robot_obs(self):
         safe_dis = 0.05
         delta_o1, delta_o2, delta_o3 = 0.1, 0.25, 0.2
-        c_O = 1 / 3
+        c_O = 2 / 3
         R_Is_Cnt = -10
 
         # 保持安全距离
