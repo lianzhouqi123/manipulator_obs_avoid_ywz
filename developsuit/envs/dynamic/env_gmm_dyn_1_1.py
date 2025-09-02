@@ -121,10 +121,10 @@ class Env(SingleArmDynObs):
         self.physics_step()
 
         reward, flag_arrive, cnt = self.get_reward(test)
-        done = np.logical_and(flag_arrive, self.is_cnt_obs_ground)
-        terminate = done.copy()
+        terminate = np.logical_and(flag_arrive, self.is_cnt_obs_ground)
+        done = np.logical_or(terminate, cnt)
 
-        R_terminate = 15
+        R_terminate = 3
         if terminate[0]:
             reward += R_terminate
 
@@ -290,7 +290,7 @@ class Env(SingleArmDynObs):
         safe_dis = 0.05
         delta_o1, delta_o2, delta_o3 = 0.1, 0.4, 0.2
         c_O = 1 / 1
-        R_Is_Cnt = -25
+        R_Is_Cnt = -10
 
         # 保持安全距离
         obs_dis_safe = self.obs_dis - safe_dis
