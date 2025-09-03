@@ -19,18 +19,18 @@ from developsuit.DRL_utils.utils.MeadStd import *
 # 不同pre_train
 # 注意修改runner中的env
 run_mode = "train"
-run_mode = "test"
+# run_mode = "test"
 
-load_file_test = "../../result/dyn/109/"
+load_file_test = "../../result/dyn/111/"
 
 load_file_train = "../../result/dyn/101/"
 load_file_train = None
 
-save_file = "../../result/dyn/109/"
+save_file = "../../result/dyn/111/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
-# show_mode = "no_show"
+show_mode = "no_show"
 
 success_ratio_test = False
 # success_ratio_test = True
