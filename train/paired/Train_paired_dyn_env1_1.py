@@ -61,7 +61,7 @@ gamma = 0.98
 gae_lambda = 0.95
 device = torch.device("cuda")
 
-start_train_data_num = 50
+start_train_data_num = 500
 buffer_env_size = 500
 ppo_epoch_env = 1
 mini_batch_size_env = 64
@@ -72,7 +72,7 @@ save_epi_list = []
 ppo_epoch = 5
 mini_batch_size = 256
 threading = 10
-episodes = 50
+episodes = 15000
 episode_length = 300
 
 env = Env(show_mode=show_mode)
