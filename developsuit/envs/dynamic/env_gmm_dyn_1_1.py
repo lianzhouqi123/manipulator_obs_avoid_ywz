@@ -28,7 +28,7 @@ class Env(SingleArmDynObs):
         self.rdm_pos_range = np.array([[0.2, 0.45],
                                        [-0.4, 0.4],
                                        [1.50, 1.6], ]) #  随机初始化的范围
-        self.norm_pos_range = np.array([[0.2, 0.45], [-0.8, 0.8], [0., 2.]]) #  过程中归一化的范围
+        self.norm_pos_range = np.array([[0.2, 0.45], [-0.8, 0.8], [0., 2.]])  # 过程中归一化的范围
         self.rdm_size_range = np.array([[0.03, 0.03], ])
         self.obstacle_arena.set_property(rdm_pos_range=self.rdm_pos_range, rdm_size_range=self.rdm_size_range)
 

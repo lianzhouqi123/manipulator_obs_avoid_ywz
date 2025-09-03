@@ -8,7 +8,7 @@ from developsuit.DRL_utils.Buffer.buffer_gmm4 import Buffer_gmm4
 from developsuit.DRL_utils.Buffer.buffer_reward_long import Buffer_reward_long
 from developsuit.DRL_utils.runner.runner_thrd_gmm.runner_gmm_env2_8 import Runner_gmm_env2_8 as Runner_use
 from developsuit.DRL_utils.runner.runner_thrd_gmm.runner_gmm_env2_8 import run
-from developsuit.envs.env_gmm_2_3 import Env
+from developsuit.envs.arm7d.env_gmm_2_3 import Env
 from developsuit.utils.log_train import *
 from developsuit.utils.utils import *
 from testfile.plot_reward_arm import plot_reward_arm
