@@ -86,8 +86,11 @@ def plot_D_paper(load_file_gmm, load_file_nogmm, if_save, show_mode, fix_axis=Fa
     return fig
 
 if __name__ == "__main__":
-    load_file_gmm1 = f"../result/gmm/644/"
-    load_file_nogmm1 = f"../result/gmm/644-nogmm/"
+    # load_file_gmm1 = f"../result/gmm/644/"
+    # load_file_nogmm1 = f"../result/gmm/644-nogmm/"
+
+    load_file_gmm1 = f"../result/dyn/110/"
+    load_file_nogmm1 = None
 
     if_save1 = True
     # if_save1 = False
@@ -96,6 +99,6 @@ if __name__ == "__main__":
     # show_mode1 = "show"
 
     fix_axis1 = False
-    fix_axis1 = True
+    # fix_axis1 = True
 
     plot_D_paper(load_file_gmm1, load_file_nogmm1, if_save1, show_mode1, fix_axis=fix_axis1)
