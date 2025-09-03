@@ -464,7 +464,7 @@ class Runner_gmm_stat_1:
                     env_is_gmm_all.append(True)
                 else:
                     env_is_gmm_all.append(False)
-            self.D_curr_all += D_curr_all
+            self.D_curr_all += [sum(D_curr_all)/len(D_curr_all)]
             self.env_is_gmm_all += env_is_gmm_all
 
             # 更新reward_scal
