@@ -7,7 +7,6 @@ from developsuit.DRL_utils.utils.MeadStd import *
 from developsuit.DRL_utils.PPO import *
 from developsuit.DRL_utils.NN.nn2 import *
 from developsuit.envs.dynamic.env_gmm_dyn_1_1 import Env
-from developsuit.DRL_utils.paired.ACagent import ACAgent as ACAgent_env
 
 lock = Lock()
 

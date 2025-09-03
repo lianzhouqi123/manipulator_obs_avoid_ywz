@@ -28,7 +28,7 @@ class Env(SingleArmDynObs):
         self.rdm_pos_range = np.array([[0.2, 0.45],
                                        [-0.4, 0.4],
                                        [1.50, 1.6], ]) #  随机初始化的范围
-        self.norm_pos_range = np.array([[0.2, 0.45], [-0.8, 0.8], [0., 2.]]) #  过程中归一化的范围
+        self.norm_pos_range = np.array([[0.2, 0.45], [-0.8, 0.8], [0., 2.]])  # 过程中归一化的范围
         self.rdm_size_range = np.array([[0.03, 0.03], ])
         self.obstacle_arena.set_property(rdm_pos_range=self.rdm_pos_range, rdm_size_range=self.rdm_size_range)
 
@@ -266,7 +266,7 @@ class Env(SingleArmDynObs):
         dis_t = np.linalg.norm(target_ref_end, axis=1)
 
         # self.dis_t_old - dis_t > 0
-        R_T = 30 * (self.dis_t_old - dis_t)
+        R_T = 50 * (self.dis_t_old - dis_t)
         # self.dis_t_old - dis_t <= 0, dis_t_ii < delta
         # logic2 = (self.dis_t_old - dis_t) <= 0
         # R_T[logic2] -= 0.1
@@ -289,7 +289,7 @@ class Env(SingleArmDynObs):
     def get_reward_robot_obs(self):
         safe_dis = 0.05
         delta_o1, delta_o2, delta_o3 = 0.1, 0.25, 0.2
-        c_O = 2 / 3
+        c_O = 1 / 1
         R_Is_Cnt = -10
 
         # 保持安全距离
