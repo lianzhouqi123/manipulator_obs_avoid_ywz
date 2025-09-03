@@ -492,7 +492,7 @@ class Runner_paired_dyn_env1_1:
         formatted_now_time = datetime.now().strftime("%Y年%m月%d日 %H时%M分%S秒")
         if episode % 5 == 0:
             print("回合{}，奖励：{:.4f}，regret：{:.4f}，单步时间：{:.3f}s，预计剩余时间：{:.0f}h:{:.0f}m:{:.0f}s,"
-                  " 预计完成时间: {}, "
+                  " 预计完成时间: {} "
                   .format(episode, reward_epi, regret_epi, t_epi, t_h, t_m, t_s,
                           formatted_predict_end_time, ))
 
