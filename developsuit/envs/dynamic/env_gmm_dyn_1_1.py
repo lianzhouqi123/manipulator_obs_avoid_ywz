@@ -306,9 +306,12 @@ class Env(SingleArmDynObs):
 
         R_obstacle *= c_O
 
-        # 小于safe dis
-        R_obstacle[dis_obstacle <= 0] += R_Is_Cnt
-        if np.sum(dis_obstacle <= 0) > 0:
+        # 小于safe dis 或其他碰撞
+        if self.cnt_id.size != 0:
+            R_obstacle += R_Is_Cnt
+            cnt = True
+        elif np.sum(dis_obstacle <= 0) > 0:
+            R_obstacle[dis_obstacle <= 0] += R_Is_Cnt
             cnt = True
         else:
             cnt = False
