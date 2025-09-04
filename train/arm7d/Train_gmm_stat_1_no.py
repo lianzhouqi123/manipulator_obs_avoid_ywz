@@ -87,7 +87,7 @@ save_epi_list = []
 ppo_epoch = 5
 data_chunk_length = 256
 threading = 10
-episodes = 15000
+episodes = 10000
 episode_length = 300
 
 env = Env(show_mode=show_mode)

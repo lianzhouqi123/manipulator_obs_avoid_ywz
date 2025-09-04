@@ -6,7 +6,7 @@ from collections import deque
 from developsuit.DRL_utils.utils.MeadStd import *
 from developsuit.DRL_utils.PPO import *
 from developsuit.DRL_utils.NN.nn2 import *
-from developsuit.envs.arm7d.env_stat_1 import Env
+from developsuit.envs.arm7d.env_stat_2 import Env
 
 lock = Lock()
 
@@ -34,6 +34,10 @@ def load_nn_para(policy, actor_queue, critic_queue):
     return policy
 
 def rollout_agent(policy, env, buffer, reward_scal, episode_length, all_step, gamma, gae_lambda):
+    have_data = []
+    gmm_data_list = []
+    gmm_done_list = []
+
     reward_epi = 0
     for i_step in range(episode_length):
         # 取robot观测
@@ -55,6 +59,7 @@ def rollout_agent(policy, env, buffer, reward_scal, episode_length, all_step, ga
         # 运行环境，获得奖励，done
         rewards, dones, terminate, cnt = env.step(actions)
         dones = np.array([dones]).reshape([1, 1, 1])
+        gmm_done_list.append(dones.reshape([1]))
 
         # 存数据
         rewards = rewards.reshape([1, 1, 1])
@@ -67,6 +72,13 @@ def rollout_agent(policy, env, buffer, reward_scal, episode_length, all_step, ga
         buffer["values"][i_step] = values
         buffer["rewards"][i_step] = rewards
         buffer["dones"][i_step] = dones
+
+        data = env.env_info()
+        if data is None:
+            have_data.append(False)
+        else:
+            have_data.append(True)
+            gmm_data_list.append(data)
 
         with lock:
             all_step.value = all_step.value + 1
@@ -88,19 +100,24 @@ def rollout_agent(policy, env, buffer, reward_scal, episode_length, all_step, ga
     with torch.no_grad():
         buffer["values"][-1] = _t2n(policy.get_values(obs_critic))
     # 计算 Q 值
+    reward_long_all = np.zeros([buffer["rewards"].shape[0]])
     gae = 0.
+    reward_long = 0.
     for step in reversed(range(buffer["rewards"].shape[0])):
         delta = buffer["rewards"][step] + gamma * buffer["values"][step + 1] * \
                 (1 - buffer["dones"][step]) - buffer["values"][step]
         if buffer["dones"][step, 0, 0, 0]:
             gae = 0.
+            reward_long = 0.
         gae = delta + gamma * gae_lambda * gae
+        reward_long = gamma * reward_long + buffer["rewards"][step].reshape([])
         buffer["returns"][step] = gae + buffer["values"][step]
+        reward_long_all[step] = reward_long.reshape([])
 
     buffer["returns"] = buffer["returns"][0: buffer["rewards"].shape[0]]
     buffer["values"] = buffer["values"][0:-1]
 
-    return buffer, reward_epi
+    return buffer, reward_epi, reward_long_all, gmm_done_list, gmm_data_list, have_data
 
 def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
         reward_long_queue, D_curr_queue, kk, all_step, all_episode, reward_epi0, reward_long_median,
@@ -147,9 +164,6 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
 
         buffer_gmm = {"data": [],
                       "difficult_rate": [], }
-        have_data = []
-        gmm_data_list = []
-        gmm_done_list = []
         DR_list = []
 
         # 初始化环境
@@ -160,77 +174,8 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
 
         # 主policy
         env.reset(env_create_info)
-        buffer, reward_epi = rollout_agent(policy, env, buffer, reward_scal,
-                                           episode_length, all_step, gamma, gae_lambda)
-
-        reward_epi = 0
-        for i_step in range(episode_length):
-            # 取robot观测
-            obs = env.get_obs()
-            obs = np.expand_dims(np.expand_dims(obs, axis=0), axis=0)
-            buffer["obs"][i_step] = obs.copy()
-
-            # 计算robot动作
-            with torch.no_grad():
-                policy.prep_rollout()
-                actions, action_log_probs, action_norms = policy.get_actions(obs, deterministic=False)
-                actions, action_log_probs, action_norms = \
-                    _t2n(actions), _t2n(action_log_probs), _t2n(action_norms)
-
-            # critic观测
-            buffer["critic_obs"][i_step] = obs.copy()
-            with torch.no_grad():
-                values = _t2n(policy.get_values(obs))
-
-            # 运行环境，获得奖励，done
-            rewards, dones, terminate, cnt = env.step(actions)
-            dones = np.array([dones]).reshape([1, 1, 1])
-            gmm_done_list.append(dones.reshape([1]))
-
-            # 存数据
-            rewards = rewards.reshape([1, 1, 1])
-            rewards = reward_scal(rewards)
-            reward_epi += rewards[0, 0, 0]
-
-            buffer["actions"][i_step] = actions
-            buffer["action_log_probs"][i_step] = action_log_probs
-            buffer["action_norms"][i_step] = action_norms
-            buffer["values"][i_step] = values
-            buffer["rewards"][i_step] = rewards
-            buffer["dones"][i_step] = dones
-
-            data = env.env_info()
-            if data is None:
-                have_data.append(False)
-            else:
-                have_data.append(True)
-                gmm_data_list.append(data)
-
-            with lock:
-                all_step.value = all_step.value + 1
-
-        # 计算return
-        # 计算T+1的value
-        obs_critic = np.expand_dims(np.expand_dims(env.get_obs(), axis=0), axis=0)
-        with torch.no_grad():
-            # policy.prep_rollout()
-            buffer["values"][-1] = _t2n(policy.get_values(obs_critic))
-        # 计算 Q 值
-        reward_long_all = np.zeros([buffer["rewards"].shape[0]])
-        gae = 0.
-        reward_long = 0.
-        for step in reversed(range(buffer["rewards"].shape[0])):
-            delta = buffer["rewards"][step] + gamma * buffer["values"][step + 1] * \
-                    (1 - buffer["dones"][step]) - buffer["values"][step]
-            if buffer["dones"][step, 0, 0, 0]:
-                gae = 0.
-                reward_long = 0.
-            gae = delta + gamma * gae_lambda * gae
-            reward_long = gamma * reward_long + buffer["rewards"][step].reshape([])
-            buffer["returns"][step] = gae + buffer["values"][step]
-            reward_long_all[step] = reward_long.reshape([])
-
-        buffer["values"] = buffer["values"][0:-1]
+        buffer, reward_epi, reward_long_all, gmm_done_list, gmm_data_list, have_data = \
+            rollout_agent(policy, env, buffer, reward_scal, episode_length, all_step, gamma, gae_lambda)
 
         # 计算gmm label
         good_point = 0
@@ -348,7 +293,7 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
             break
 
 
-class Runner_gmm_stat_1:
+class Runner_gmm_stat_2:
     def __init__(self, buffer, buffer_gmm, buffer_reward_long, policy, gmm_model, threading, reward_stop_n,
                  gamma, gae_lambda, min_lr, device, change_n_components, n_components_range, n_fit_gmm, explore_rate,
                  explore_rate_pre,
@@ -427,16 +372,9 @@ class Runner_gmm_stat_1:
             stop_flag[kk] = 0
 
         # 获取policy的参数
-        param_stream_actor = io.BytesIO()
-        param_stream_actor.seek(0)
-        torch.save(self.policy.actor.state_dict(), param_stream_actor)
-        param_stream_actor.seek(0)
-        policy_para_actor = param_stream_actor.getvalue()
-        param_stream_critic = io.BytesIO()
-        param_stream_critic.seek(0)
-        torch.save(self.policy.critic.state_dict(), param_stream_critic)
-        param_stream_critic.seek(0)
-        policy_para_critic = param_stream_critic.getvalue()
+        policy_para_actor = get_nn_para(self.policy.actor)
+        policy_para_critic = get_nn_para(self.policy.critic)
+
         # reward_scal_para
         for kk in range(self.threading):
             r_scal_para_queue.put(self.r_scal_para)
@@ -521,7 +459,7 @@ class Runner_gmm_stat_1:
             env_is_gmm_all = []
             for kk in range(self.threading):
                 D_curr = D_curr_queue.get()
-                D_curr_all.append(D_curr[1])
+                D_curr_all.append(D_curr[1].astype(np.float16))
                 if D_curr[0] is not None:
                     env_is_gmm_all.append(True)
                 else:
@@ -687,11 +625,6 @@ class Runner_gmm_stat_1:
         formatted_predict_end_time = predict_end_time.strftime("%Y年%m月%d日 %H时%M分%S秒")
         formatted_now_time = datetime.now().strftime("%Y年%m月%d日 %H时%M分%S秒")
         if episode % 5 == 0:
-            # print("回合{}，奖励：{:.4f}，GMM数据量：{:d}，DR平均值：{:.3f}，单步时间：{:.3f}s，预计剩余时间：{:.0f}h:{:.0f}m:{:.0f}s,"
-            #       " 预计完成时间: {}, n={:.1e}, m={:.3f}, s={:.3f}, Vloss = {:.4f}"
-            #       .format(episode, reward_epi, gmm_buffer_size, DR_mean, t_epi, t_h, t_m, t_s,
-            #               formatted_predict_end_time, self.r_scal_para[0], self.r_scal_para[1], self.r_scal_para[2],
-            #               value_loss_mean))
             print("回合{}，奖励：{:.4f}，GMM数据量：{:d}，DR平均值：{:.3f}，单步时间：{:.3f}s，预计剩余时间：{:.0f}h:{:.0f}m:{:.0f}s,"
                   " 预计完成时间: {}, Vloss = {:.4f}, r_long_median = {:.3f}"
                   .format(episode, reward_epi, gmm_buffer_size, DR_mean, t_epi, t_h, t_m, t_s,

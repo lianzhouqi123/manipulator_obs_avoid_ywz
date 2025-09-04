@@ -18,7 +18,7 @@ from developsuit.DRL_utils.utils.MeadStd import *
 
 # 改用stat_1环境，与gmm2-3不一样的奖励函数 【2025.9.3】
 run_mode = "train"
-# run_mode = "test"
+run_mode = "test"
 
 load_file_test = "../../result/stat/101/"
 
@@ -29,7 +29,7 @@ save_file = "../../result/stat/101/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
-show_mode = "no_show"
+# show_mode = "no_show"
 
 success_ratio_test = False
 # success_ratio_test = True
