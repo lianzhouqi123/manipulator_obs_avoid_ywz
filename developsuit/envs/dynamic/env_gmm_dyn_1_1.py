@@ -124,7 +124,7 @@ class Env(SingleArmDynObs):
         terminate = np.logical_and(flag_arrive, self.is_cnt_obs_ground)
         done = np.logical_or(terminate, cnt)
 
-        R_terminate = 5
+        R_terminate = 3
         if terminate[0]:
             reward += R_terminate
 
@@ -259,14 +259,15 @@ class Env(SingleArmDynObs):
             dis_min_t = 0.05
         else:
             dis_min_t = 0.02
-        R_Arrive = 0.2
+        R_Arrive = 0.1
 
         # 算每个follower的目标位置
         target_ref_end = self.target_end - self.arm_xpos
         dis_t = np.linalg.norm(target_ref_end, axis=1)
 
         # self.dis_t_old - dis_t > 0
-        R_T = 20 * (self.dis_t_old - dis_t)
+        R_T = 35 * (self.dis_t_old - dis_t)
+        # R_T[self.dis_t_old < dis_t] -= 0.2
 
         # dis_t < dis_min_t
         R_T[dis_t < dis_min_t] = R_Arrive
@@ -285,9 +286,9 @@ class Env(SingleArmDynObs):
 
     def get_reward_robot_obs(self):
         safe_dis = 0.05
-        delta_o1, delta_o2, delta_o3 = 0.2, 0.4, 0.1
-        c_O = 5
-        R_Is_Cnt = -20
+        delta_o1, delta_o2, delta_o3 = 0.0, 0.4, 0.3
+        c_O = 0.2 + np.linalg.norm(self.obstacle_vel) * 3 / 3
+        R_Is_Cnt = -25
 
         # 保持安全距离
         obs_dis_safe = self.obs_dis - safe_dis

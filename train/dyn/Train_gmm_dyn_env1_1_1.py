@@ -18,7 +18,7 @@ from developsuit.DRL_utils.utils.MeadStd import *
 
 # 自身碰撞
 run_mode = "train"
-# run_mode = "test"
+run_mode = "test"
 
 load_file_test = "../../result/dyn/112/"
 
@@ -29,7 +29,7 @@ save_file = "../../result/dyn/112/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
-show_mode = "no_show"
+# show_mode = "no_show"
 
 success_ratio_test = False
 # success_ratio_test = True
@@ -44,7 +44,7 @@ cal_DR = True
 
 env_reset_state = "random"
 # env_reset_state = "edge"
-env_reset_state = "gmm"
+# env_reset_state = "gmm"
 # env_reset_state = "difficult_stage"
 
 if success_ratio_test:
@@ -55,8 +55,8 @@ if success_ratio_test:
 
 log_file_all = "../../log/dyn/"
 ###########################################################
-actor_lr = 3e-4
-critic_lr = 9e-4
+actor_lr = 1e-4
+critic_lr = 3e-4
 min_lr = 0
 reward_stop_n = 1e7
 gamma = 0.98
@@ -86,7 +86,7 @@ save_epi_list = []
 ppo_epoch = 5
 mini_batch_size = 256
 threading = 10
-episodes = 15000
+episodes = 10000
 episode_length = 300
 
 env = Env(show_mode=show_mode)
