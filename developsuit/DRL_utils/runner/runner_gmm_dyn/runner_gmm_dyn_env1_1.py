@@ -448,12 +448,12 @@ class Runner_gmm_dyn_env1_1:
             env_is_gmm_all = []
             for kk in range(self.threading):
                 D_curr = D_curr_queue.get()
-                D_curr_all.append(D_curr[1])
+                D_curr_all.append(D_curr[1].astype(np.float16))
                 if D_curr[0] is not None:
                     env_is_gmm_all.append(True)
                 else:
                     env_is_gmm_all.append(False)
-            self.D_curr_all += [sum(D_curr_all)/len(D_curr_all)]
+            self.D_curr_all += D_curr_all
             self.env_is_gmm_all += env_is_gmm_all
 
             # 更新reward_scal
