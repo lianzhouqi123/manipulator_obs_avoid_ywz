@@ -6,9 +6,9 @@ from developsuit.DRL_utils.Buffer.buffer1 import Buffer
 from developsuit.DRL_utils.GMM.gmm import GMM_model
 from developsuit.DRL_utils.Buffer.buffer_gmm4 import Buffer_gmm4
 from developsuit.DRL_utils.Buffer.buffer_reward_long import Buffer_reward_long
-from developsuit.DRL_utils.runner.runner_thrd_gmm.runner_gmm_stat_1 import Runner_gmm_stat_1 as Runner_use
-from developsuit.DRL_utils.runner.runner_thrd_gmm.runner_gmm_stat_1 import run
-from developsuit.envs.arm7d.env_stat_1 import Env
+from developsuit.DRL_utils.runner.runner_thrd_gmm.runner_gmm_stat_2 import Runner_gmm_stat_2 as Runner_use
+from developsuit.DRL_utils.runner.runner_thrd_gmm.runner_gmm_stat_2 import run
+from developsuit.envs.arm7d.env_stat_2 import Env
 from developsuit.utils.log_train import *
 from developsuit.utils.utils import *
 from testfile.plot_reward_arm import plot_reward_arm
@@ -20,12 +20,12 @@ from developsuit.DRL_utils.utils.MeadStd import *
 run_mode = "train"
 run_mode = "test"
 
-load_file_test = "../../result/stat/101/"
+load_file_test = "../../result/stat/201/"
 
 load_file_train = "../../result/stat/101/"
 load_file_train = None
 
-save_file = "../../result/stat/101/"
+save_file = "../../result/stat/201/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
@@ -72,7 +72,7 @@ pre_train_epoch = 2000
 explore_rate = 0.4
 explore_rate_pre = 0.7
 goal_save_radius = 1e-3
-half_timestep = 250  # 回合数半衰期
+half_timestep = 300  # 回合数半衰期
 decay_rate_time = 0.5  # 半衰期时剩的量
 half_DR = 0.3  # 难度值半衰点
 decay_halftime_DR = 5  # 半衰点半衰时长
@@ -86,7 +86,7 @@ save_epi_list = []
 ppo_epoch = 5
 data_chunk_length = 256
 threading = 10
-episodes = 15000
+episodes = 20000
 episode_length = 300
 
 env = Env(show_mode=show_mode)
