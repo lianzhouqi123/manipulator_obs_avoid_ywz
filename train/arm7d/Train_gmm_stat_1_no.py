@@ -19,25 +19,25 @@ from developsuit.DRL_utils.utils.MeadStd import *
 # 改用stat_1环境，与gmm2-3不一样的奖励函数 【2025.9.3】
 # 不用gmm
 run_mode = "train"
-# run_mode = "test"
+run_mode = "test"
 
-load_file_test = "../../result/stat/102/"
+load_file_test = "../../result/stat/113/"
 
 load_file_train = "../../result/stat/101/"
 load_file_train = None
 
-save_file = "../../result/stat/102/"
+save_file = "../../result/stat/114/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
-show_mode = "no_show"
+# show_mode = "no_show"
 
 success_ratio_test = False
 # success_ratio_test = True
 
 # 测试选项
 deterministic_test = False
-deterministic_test = True
+# deterministic_test = True
 done_stop = True
 done_sleep = True
 cnt_done = True
@@ -87,7 +87,7 @@ save_epi_list = []
 ppo_epoch = 5
 data_chunk_length = 256
 threading = 10
-episodes = 10000
+episodes = 20000
 episode_length = 300
 
 env = Env(show_mode=show_mode)
