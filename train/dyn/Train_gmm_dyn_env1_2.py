@@ -20,12 +20,12 @@ from developsuit.DRL_utils.utils.MeadStd import *
 run_mode = "train"
 run_mode = "test"
 
-load_file_test = "../../result/dyn/126/"
+load_file_test = "../../result/dyn/128/"
 
 load_file_train = "../../result/dyn/101/"
 load_file_train = None
 
-save_file = "../../result/dyn/126/"
+save_file = "../../result/dyn/128/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"

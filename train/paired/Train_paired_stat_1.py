@@ -7,7 +7,7 @@ from developsuit.DRL_utils.Buffer.buffer1 import Buffer
 from developsuit.DRL_utils.Buffer.buffer_no_clear import Buffer as Buffer_env
 from developsuit.DRL_utils.runner.paired.runner_paired_stat_1 import Runner_paired_stat_1 as Runner_use
 from developsuit.DRL_utils.runner.paired.runner_paired_stat_1 import run
-from developsuit.envs.arm7d.env_gmm_2_3 import Env
+from developsuit.envs.arm7d.env_stat_2 import Env
 from developsuit.utils.log_train import *
 from developsuit.utils.utils import *
 from testfile.plot_reward_arm import plot_reward_arm
@@ -16,7 +16,7 @@ from testfile.plot_value_loss import plot_value_loss
 from developsuit.DRL_utils.utils.MeadStd import *
 
 run_mode = "train"
-run_mode = "test"
+# run_mode = "test"
 
 load_file_test = "../../result/paired/201/"
 # paire
@@ -27,7 +27,7 @@ save_file = "../../result/paired/201/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
-# show_mode = "no_show"
+show_mode = "no_show"
 
 success_ratio_test = False
 # success_ratio_test = True
@@ -52,8 +52,8 @@ if success_ratio_test:
 
 log_file_all = "../../log/paired/"
 ###########################################################
-actor_lr = 3e-4
-critic_lr = 9e-4
+actor_lr = 1e-4
+critic_lr = 3e-4
 min_lr = 0
 reward_stop_n = 1e7
 gamma = 0.98
@@ -71,8 +71,8 @@ save_epi_list = []
 ppo_epoch = 5
 mini_batch_size = 256
 threading = 10
-episodes = 15000
-episode_length = 400
+episodes = 20000
+episode_length = 300
 
 env = Env(show_mode=show_mode)
 
