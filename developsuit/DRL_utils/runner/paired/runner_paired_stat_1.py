@@ -6,7 +6,7 @@ from collections import deque
 from developsuit.DRL_utils.utils.MeadStd import *
 from developsuit.DRL_utils.PPO import *
 from developsuit.DRL_utils.NN.nn2 import *
-from developsuit.envs.arm7d.env_stat_1 import Env
+from developsuit.envs.arm7d.env_stat_2 import Env
 
 lock = Lock()
 

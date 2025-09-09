@@ -259,7 +259,7 @@ class Env(SingleArmDynObs):
             dis_min_t = 0.05
         else:
             dis_min_t = 0.02
-        R_Arrive = 0.2
+        R_Arrive = 0.1
 
         # 算每个follower的目标位置
         target_ref_end = self.target_end - self.arm_xpos
