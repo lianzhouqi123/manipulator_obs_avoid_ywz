@@ -1,4 +1,4 @@
-from developsuit.envs.single_arm7d_obsavoid import SingleArm7dObsAvoid
+from developsuit.envs.arm7d.single_arm7d_obsavoid import SingleArm7dObsAvoid
 from developsuit.utils.transform_utils import *
 
 
