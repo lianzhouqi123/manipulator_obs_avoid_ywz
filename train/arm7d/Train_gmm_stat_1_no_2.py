@@ -20,18 +20,18 @@ from developsuit.DRL_utils.utils.MeadStd import *
 # 改奖励函数 【2025.9.4】
 # 不用gmm
 run_mode = "train"
-run_mode = "test"
+# run_mode = "test"
 
-load_file_test = "../../result/stat/119/"
+load_file_test = "../../result/stat/121/"
 
 load_file_train = "../../result/stat/101/"
 load_file_train = None
 
-save_file = "../../result/stat/119/"
+save_file = "../../result/stat/121/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
-# show_mode = "no_show"
+show_mode = "no_show"
 
 success_ratio_test = False
 # success_ratio_test = True
