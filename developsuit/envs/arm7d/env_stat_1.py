@@ -221,7 +221,7 @@ class Env(SingleArm7dObsAvoid):
             dis_min_t = 0.05
         else:
             dis_min_t = 0.03
-        R_Arrive = 10
+        R_Arrive = 20
 
         # 算每个follower的目标位置
         target_ref_end = self.target_end - self.arm_xpos
@@ -230,8 +230,8 @@ class Env(SingleArm7dObsAvoid):
         # self.dis_t_old - dis_t > 0
         R_T = 35 * (self.dis_t_old - dis_t)
         # self.dis_t_old - dis_t <= 0, dis_t_ii < delta
-        # logic2 = (self.dis_t_old - dis_t) <= 0
-        # R_T[logic2] -= 0.1
+        logic2 = (self.dis_t_old - dis_t) <= 0
+        R_T[logic2] -= 0.3
 
         # dis_t < dis_min_t
         R_T[dis_t < dis_min_t] = R_Arrive
@@ -251,8 +251,8 @@ class Env(SingleArm7dObsAvoid):
     def get_reward_robot_obs(self):
         safe_dis = 0.05
         delta_o1, delta_o2, delta_o3 = 0.0, 0.2, 0.3
-        c_O = 1.3 / 1
-        R_Is_Cnt = -10
+        c_O = 2 / 1
+        R_Is_Cnt = -20
 
         # 保持安全距离
         obs_dis_safe = self.obs_dis - safe_dis
