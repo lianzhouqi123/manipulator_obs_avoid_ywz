@@ -83,16 +83,16 @@ def rollout_agent(policy, env, buffer, reward_scal, episode_length, all_step, ga
         with lock:
             all_step.value = all_step.value + 1
 
-        # if dones[0, 0, 0]:
-        #     buffer["obs"] = buffer["obs"][0: i_step + 1]
-        #     buffer["critic_obs"] = buffer["critic_obs"][0: i_step + 1]
-        #     buffer["actions"] = buffer["actions"][0: i_step + 1]
-        #     buffer["action_log_probs"] = buffer["action_log_probs"][0: i_step + 1]
-        #     buffer["action_norms"] = buffer["action_norms"][0: i_step + 1]
-        #     buffer["values"] = buffer["values"][0: i_step + 2]
-        #     buffer["rewards"] = buffer["rewards"][0: i_step + 1]
-        #     buffer["dones"] = buffer["dones"][0: i_step + 1]
-        #     break
+        if dones[0, 0, 0]:
+            buffer["obs"] = buffer["obs"][0: i_step + 1]
+            buffer["critic_obs"] = buffer["critic_obs"][0: i_step + 1]
+            buffer["actions"] = buffer["actions"][0: i_step + 1]
+            buffer["action_log_probs"] = buffer["action_log_probs"][0: i_step + 1]
+            buffer["action_norms"] = buffer["action_norms"][0: i_step + 1]
+            buffer["values"] = buffer["values"][0: i_step + 2]
+            buffer["rewards"] = buffer["rewards"][0: i_step + 1]
+            buffer["dones"] = buffer["dones"][0: i_step + 1]
+            break
 
     # 计算return
     # 计算T+1的value

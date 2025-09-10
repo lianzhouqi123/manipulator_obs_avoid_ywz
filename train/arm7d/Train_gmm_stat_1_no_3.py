@@ -16,16 +16,18 @@ from testfile.plot_value_loss import plot_value_loss
 from testfile.plot_D import plot_D
 from developsuit.DRL_utils.utils.MeadStd import *
 
+# 改用stat_1环境，与gmm2-3不一样的奖励函数 【2025.9.3】
+# 改奖励函数 【2025.9.4】
 # 不用gmm
 run_mode = "train"
 # run_mode = "test"
 
-load_file_test = "../../result/stat/120/"
+load_file_test = "../../result/stat/129/"
 
 load_file_train = "../../result/stat/101/"
 load_file_train = None
 
-save_file = "../../result/stat/120/"
+save_file = "../../result/stat/129/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
@@ -36,7 +38,7 @@ success_ratio_test = False
 
 # 测试选项
 deterministic_test = False
-# deterministic_test = True
+deterministic_test = True
 done_stop = True
 done_sleep = True
 cnt_done = True
@@ -83,7 +85,7 @@ reward_long_max_epi = 500
 # save_epi_list = [5010, 10000, 15000, 20000, 25000, 30000, 35000, 40000, 45000]
 save_epi_list = []
 
-ppo_epoch = 5
+ppo_epoch = 4
 data_chunk_length = 256
 threading = 10
 episodes = 20000
