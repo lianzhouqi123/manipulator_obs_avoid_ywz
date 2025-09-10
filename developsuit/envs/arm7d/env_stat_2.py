@@ -221,14 +221,14 @@ class Env(SingleArm7dObsAvoid):
             dis_min_t = 0.05
         else:
             dis_min_t = 0.03
-        R_Arrive = 3
+        R_Arrive = 10
 
         # 算每个follower的目标位置
         target_ref_end = self.target_end - self.arm_xpos
         dis_t = np.linalg.norm(target_ref_end, axis=1)
 
         # self.dis_t_old - dis_t > 0
-        R_T = 40 * (self.dis_t_old - dis_t)
+        R_T = 37 * (self.dis_t_old - dis_t)
         # self.dis_t_old - dis_t <= 0, dis_t_ii < delta
         # logic2 = (self.dis_t_old - dis_t) <= 0
         # R_T[logic2] -= 0.1
@@ -252,7 +252,7 @@ class Env(SingleArm7dObsAvoid):
         safe_dis = 0.05
         delta_o1, delta_o2, delta_o3 = 0.0, 0.2, 0.3
         c_O = 1.3 / 1
-        R_Is_Cnt = -8
+        R_Is_Cnt = -10
 
         # 保持安全距离
         obs_dis_safe = self.obs_dis - safe_dis
