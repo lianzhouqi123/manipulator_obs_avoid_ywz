@@ -9,8 +9,8 @@ from developsuit.DRL_utils.GMM.gmm import GMM_model
 from developsuit.utils.utils import *
 from developsuit.utils.log_train import *
 
-load_file_test = "../result/stat/124/"
-load_file_gmm = "../result/stat/124/"
+load_file_test = "../result/stat/125/"
+load_file_gmm = "../result/stat/125/"
 # load_file_test = "../result/stat/203/"
 # load_file_gmm = "../result/stat/203/"
 # load_file_test = "../result/paired/201/"
