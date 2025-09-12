@@ -17,7 +17,7 @@ class Env(SingleArmDynObs):
         self.obs_dim_robot = 23
         self.action_dim_robot = 7
         self.obs_critic_dim = self.obs_dim_robot
-        self.arm_vel_max_step = np.array([0.03] * self.arm.num_joints)
+        self.arm_vel_max_step = np.array([0.01] * self.arm.num_joints)
         self.action_max = self.arm_vel_max_step
         self.env_create_info_size = 9
 
@@ -259,15 +259,15 @@ class Env(SingleArmDynObs):
             dis_min_t = 0.05
         else:
             dis_min_t = 0.02
-        R_Arrive = 0.1
+        R_Arrive = 0.2
 
         # 算每个follower的目标位置
         target_ref_end = self.target_end - self.arm_xpos
         dis_t = np.linalg.norm(target_ref_end, axis=1)
 
         # self.dis_t_old - dis_t > 0
-        R_T = 30 * (self.dis_t_old - dis_t)
-        # R_T[self.dis_t_old < dis_t] -= 0.2
+        R_T = 35 * (self.dis_t_old - dis_t)
+        R_T[self.dis_t_old < dis_t] -= 0.15
 
         # dis_t < dis_min_t
         R_T[dis_t < dis_min_t] = R_Arrive
@@ -285,8 +285,8 @@ class Env(SingleArmDynObs):
         return R_A
 
     def get_reward_robot_obs(self):
-        safe_dis = 0.05
-        delta_o1, delta_o2, delta_o3 = 0.0, 0.4, 0.3
+        safe_dis = 0.005
+        delta_o1, delta_o2, delta_o3 = 0.045, 0.445, 0.255
         c_O = 0.2 + np.linalg.norm(self.obstacle_vel) * 3 / 3
         R_Is_Cnt = -25
 

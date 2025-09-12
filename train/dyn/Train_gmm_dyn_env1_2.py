@@ -16,16 +16,16 @@ from testfile.plot_value_loss import plot_value_loss
 from testfile.plot_D import plot_D
 from developsuit.DRL_utils.utils.MeadStd import *
 
-# 自身碰撞
+# 130开始降action为0.01【2025.9.11】
 run_mode = "train"
 run_mode = "test"
 
-load_file_test = "../../result/dyn/128/"
+load_file_test = "../../result/dyn/133/"
 
 load_file_train = "../../result/dyn/101/"
 load_file_train = None
 
-save_file = "../../result/dyn/128/"
+save_file = "../../result/dyn/133/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
@@ -72,7 +72,7 @@ pre_train_epoch = 500000
 explore_rate = 0.4
 explore_rate_pre = 0.7
 goal_save_radius = 1e-3
-half_timestep = 250  # 回合数半衰期
+half_timestep = 2  # 回合数半衰期
 decay_rate_time = 0.5  # 半衰期时剩的量
 half_DR = 0.3  # 难度值半衰点
 decay_halftime_DR = 5  # 半衰点半衰时长
@@ -86,8 +86,8 @@ save_epi_list = []
 ppo_epoch = 5
 mini_batch_size = 256
 threading = 10
-episodes = 20000
-episode_length = 300
+episodes = 40000
+episode_length = 400
 
 env = Env(show_mode=show_mode)
 

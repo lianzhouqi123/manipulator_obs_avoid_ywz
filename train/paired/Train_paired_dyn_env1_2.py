@@ -16,18 +16,18 @@ from testfile.plot_value_loss import plot_value_loss
 from developsuit.DRL_utils.utils.MeadStd import *
 
 run_mode = "train"
-run_mode = "test"
+# run_mode = "test"
 
-load_file_test = "../../result/paired/101/"
+load_file_test = "../../result/paired/102/"
 
 load_file_train = "../../result/paired/101/"
 load_file_train = None
 
-save_file = "../../result/paired/101/"
+save_file = "../../result/paired/102/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
-# show_mode = "no_show"
+show_mode = "no_show"
 
 success_ratio_test = False
 # success_ratio_test = True
@@ -60,8 +60,8 @@ gamma = 0.98
 gae_lambda = 0.95
 device = torch.device("cuda")
 
-start_train_data_num = 500
-buffer_env_size = 500
+start_train_data_num = 200
+buffer_env_size = 200
 ppo_epoch_env = 1
 mini_batch_size_env = 64
 
@@ -72,7 +72,7 @@ ppo_epoch = 5
 mini_batch_size = 256
 threading = 10
 episodes = 20000
-episode_length = 300
+episode_length = 400
 
 env = Env(show_mode=show_mode)
 

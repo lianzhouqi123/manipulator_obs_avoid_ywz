@@ -9,12 +9,12 @@ from developsuit.DRL_utils.GMM.gmm import GMM_model
 from developsuit.utils.utils import *
 from developsuit.utils.log_train import *
 
-load_file_test = "../result/dyn/128/"
-# load_file_gmm = "../result/dyn/128/"
-# load_file_test = "../result/dyn/204/"
-load_file_gmm = "../result/dyn/204/"
-# load_file_test = "../result/paired/101/"
-# load_file_gmm = "../result/paired/101/"
+load_file_test = "../result/dyn/133/"
+# load_file_gmm = "../result/dyn/131/"
+load_file_test = "../result/dyn/208/"
+load_file_gmm = "../result/dyn/208/"
+# load_file_test = "../result/paired/102/"
+# load_file_gmm = "../result/paired/102/"
 
 # log_file_all = "../log/test_thrd_gmm/"
 log_file_all = None
