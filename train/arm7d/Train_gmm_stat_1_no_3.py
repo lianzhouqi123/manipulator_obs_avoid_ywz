@@ -22,12 +22,12 @@ from developsuit.DRL_utils.utils.MeadStd import *
 run_mode = "train"
 run_mode = "test"
 
-load_file_test = "../../result/stat/131/"
+load_file_test = "../../result/stat/134/"
 
 load_file_train = "../../result/stat/101/"
 load_file_train = None
 
-save_file = "../../result/stat/131/"
+save_file = "../../result/stat/134/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
@@ -85,11 +85,11 @@ reward_long_max_epi = 500
 # save_epi_list = [5010, 10000, 15000, 20000, 25000, 30000, 35000, 40000, 45000]
 save_epi_list = []
 
-ppo_epoch = 4
+ppo_epoch = 5
 data_chunk_length = 256
 threading = 10
-episodes = 20000
-episode_length = 300
+episodes = 10000
+episode_length = 400
 
 env = Env(show_mode=show_mode)
 

@@ -18,18 +18,18 @@ from developsuit.DRL_utils.utils.MeadStd import *
 
 # 改用stat_1环境，与gmm2-3不一样的奖励函数 【2025.9.3】
 run_mode = "train"
-# run_mode = "test"
+run_mode = "test"
 
-load_file_test = "../../result/stat/206/"
+load_file_test = "../../result/stat/208/"
 
 load_file_train = "../../result/stat/101/"
 load_file_train = None
 
-save_file = "../../result/stat/206/"
+save_file = "../../result/stat/208/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
-show_mode = "no_show"
+# show_mode = "no_show"
 
 success_ratio_test = False
 # success_ratio_test = True
@@ -83,11 +83,11 @@ reward_long_max_epi = 500
 # save_epi_list = [5010, 10000, 15000, 20000, 25000, 30000, 35000, 40000, 45000]
 save_epi_list = []
 
-ppo_epoch = 4
+ppo_epoch = 5
 data_chunk_length = 256
 threading = 10
-episodes = 20000
-episode_length = 300
+episodes = 40000
+episode_length = 450
 
 env = Env(show_mode=show_mode)
 
