@@ -19,9 +19,11 @@ from developsuit.DRL_utils.utils.MeadStd import *
 # 不同pre_train
 # 注意修改runner中的env
 run_mode = "train"
-# run_mode = "test"
+run_mode = "test"
 
 load_file_test = "../../result/gmm/644/"
+epi_load = None
+# epi_load = 20000
 
 load_file_train = "../../result/gmm/614/"
 load_file_train = None
@@ -30,7 +32,7 @@ save_file = "../../result/gmm/644/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
-show_mode = "no_show"
+# show_mode = "no_show"
 
 success_ratio_test = False
 # success_ratio_test = True
@@ -207,7 +209,10 @@ if run_mode == "train":
 
 #########################################################################################
 elif run_mode == "test":
-    policy.load_net(load_file_test)
+    if epi_load is not None:
+        policy.load_net(load_file_test, name="_" + str(epi_load))
+    else:
+        policy.load_net(load_file_test)
     policy.prep_rollout()
     gmm_model = GMM_model()
     gmm_model.load_model(load_file=load_file_test)

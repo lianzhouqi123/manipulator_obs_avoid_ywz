@@ -16,7 +16,7 @@ class Env(SingleArm7dObsAvoid):
         self.obs_dim_robot = 20
         self.action_dim_robot = 7
         self.obs_critic_dim = self.obs_dim_robot
-        self.arm_vel_max_step = np.array([0.03] * self.arm.num_joints)
+        self.arm_vel_max_step = np.array([0.01] * self.arm.num_joints)
         self.action_max = self.arm_vel_max_step
         self.env_create_info_size = 6
 
@@ -212,16 +212,16 @@ class Env(SingleArm7dObsAvoid):
         # 障碍奖励
         R_obstacle, cnt = self.get_reward_robot_obs()
 
-        reward = R_T + R_obstacle + R_A - 0.005  # 时间惩罚
+        reward = R_T + R_obstacle + R_A
 
         return reward, flag_arrive, cnt
 
     def get_reward_arrive(self, test=False):
         if test:
-            dis_min_t = 0.05
+            dis_min_t = 0.075
         else:
-            dis_min_t = 0.03
-        R_Arrive = 8
+            dis_min_t = 0.02
+        R_Arrive = 1
 
         # 算每个follower的目标位置
         target_ref_end = self.target_end - self.arm_xpos
@@ -230,8 +230,8 @@ class Env(SingleArm7dObsAvoid):
         # self.dis_t_old - dis_t > 0
         R_T = 40 * (self.dis_t_old - dis_t)
         # self.dis_t_old - dis_t <= 0, dis_t_ii < delta
-        # logic2 = (self.dis_t_old - dis_t) <= 0
-        # R_T[logic2] -= 0.1
+        logic2 = (self.dis_t_old - dis_t) <= 0
+        R_T[logic2] -= 0.05
 
         # dis_t < dis_min_t
         R_T[dis_t < dis_min_t] = R_Arrive
@@ -249,8 +249,8 @@ class Env(SingleArm7dObsAvoid):
         return R_A
 
     def get_reward_robot_obs(self):
-        safe_dis = 0.05
-        delta_o1, delta_o2, delta_o3 = 0.0, 0.2, 0.3
+        safe_dis = 0.005
+        delta_o1, delta_o2, delta_o3 = 0.045, 0.245, 0.255
         c_O = 1 / 1
         R_Is_Cnt = -20
 

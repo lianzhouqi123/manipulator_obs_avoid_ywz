@@ -9,10 +9,12 @@ from developsuit.DRL_utils.GMM.gmm import GMM_model
 from developsuit.utils.utils import *
 from developsuit.utils.log_train import *
 
-load_file_test = "../result/stat/129/"
-load_file_gmm = "../result/stat/129/"
-# load_file_test = "../result/stat/205/"
-# load_file_gmm = "../result/stat/205/"
+load_file_test = "../result/stat/137/"
+load_file_gmm = "../result/stat/137/"
+# load_file_test = "../result/stat/208/"
+# load_file_gmm = "../result/stat/208/"
+# load_file_test = "../result/gmm/644/"
+# load_file_gmm = "../result/gmm/644/"
 # load_file_test = "../result/paired/201/"
 # load_file_gmm = "../result/paired/201/"
 
@@ -26,7 +28,7 @@ success_ratio_test = True
 
 threading = 20
 test_episodes = 50
-episode_length = 300
+episode_length = 400
 
 # 测试选项
 deterministic_test = False
