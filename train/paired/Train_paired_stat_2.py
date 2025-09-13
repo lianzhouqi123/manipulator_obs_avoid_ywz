@@ -17,18 +17,18 @@ from developsuit.DRL_utils.utils.MeadStd import *
 
 # 用paired训gmm_2_3相同的环境，用作对比
 run_mode = "train"
-run_mode = "test"
+# run_mode = "test"
 
-load_file_test = "../../result/paired/203/"
+load_file_test = "../../result/paired/204/"
 
 load_fie_train = "../../result/paired/201/"
 load_file_train = None
 
-save_file = "../../result/paired/203/"
+save_file = "../../result/paired/204/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
-# show_mode = "no_show"
+show_mode = "no_show"
 
 success_ratio_test = False
 # success_ratio_test = True
@@ -70,8 +70,8 @@ env_train_epi = 10
 save_epi_list = []
 # save_epi_list = [5010, 10000, 15000, 20000, 25000, 30000, 35000, 40000, 45000]
 
-ppo_epoch = 8
-mini_batch_size = 256
+ppo_epoch = 10
+mini_batch_size = 512
 threading = 10
 episodes = 50000
 episode_length = 500
