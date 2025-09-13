@@ -16,18 +16,18 @@ from testfile.plot_value_loss import plot_value_loss
 from developsuit.DRL_utils.utils.MeadStd import *
 
 run_mode = "train"
-# run_mode = "test"
+run_mode = "test"
 
-load_file_test = "../../result/paired/102/"
+load_file_test = "../../result/paired/103/"
 
 load_file_train = "../../result/paired/101/"
 load_file_train = None
 
-save_file = "../../result/paired/102/"
+save_file = "../../result/paired/103/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
-show_mode = "no_show"
+# show_mode = "no_show"
 
 success_ratio_test = False
 # success_ratio_test = True
@@ -60,10 +60,11 @@ gamma = 0.98
 gae_lambda = 0.95
 device = torch.device("cuda")
 
-start_train_data_num = 200
-buffer_env_size = 200
-ppo_epoch_env = 1
+start_train_data_num = 100
+buffer_env_size = 100
+ppo_epoch_env = 2
 mini_batch_size_env = 64
+env_train_epi = 10
 
 save_epi_list = []
 # save_epi_list = [5010, 10000, 15000, 20000, 25000, 30000, 35000, 40000, 45000]
@@ -71,15 +72,15 @@ save_epi_list = []
 ppo_epoch = 5
 mini_batch_size = 256
 threading = 10
-episodes = 20000
+episodes = 40000
 episode_length = 400
 
 env = Env(show_mode=show_mode)
 
 param_train = {"threading": threading, "episodes": episodes, "episode_length": episode_length,
                "actor_lr": actor_lr, "critic_lr": critic_lr, "min_lr": min_lr, "mini_batch_size": mini_batch_size,
-               "gamma": gamma, "gae_lambda": gae_lambda, "ppo_epoch": ppo_epoch,
-                "save_epi_list": save_epi_list,
+               "gamma": gamma, "gae_lambda": gae_lambda, "ppo_epoch": ppo_epoch,"save_epi_list": save_epi_list,
+               "start_train_data_num": start_train_data_num, "env_train_epi": env_train_epi,
                }
 
 other_func = [run]
@@ -118,7 +119,7 @@ if run_mode == "train":
     runner = Runner_use(buffer, buffer_adv, buffer_env, policy, policy_adv, policy_env, threading, reward_stop_n,
                  gamma, gae_lambda, min_lr, device,
                  episodes, episode_length, policy_create, save_epi_list,
-                 start_train_data_num, save_file)
+                 start_train_data_num, env_train_epi, save_file)
 
     text_func = log_func(env, runner, other_func)
 

@@ -11,10 +11,10 @@ from developsuit.utils.log_train import *
 
 load_file_test = "../result/dyn/133/"
 # load_file_gmm = "../result/dyn/131/"
-load_file_test = "../result/dyn/208/"
-load_file_gmm = "../result/dyn/208/"
-# load_file_test = "../result/paired/102/"
-# load_file_gmm = "../result/paired/102/"
+# load_file_test = "../result/dyn/209/"
+load_file_gmm = "../result/dyn/209/"
+# load_file_test = "../result/paired/103/"
+# load_file_gmm = "../result/paired/103/"
 
 # log_file_all = "../log/test_thrd_gmm/"
 log_file_all = None

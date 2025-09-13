@@ -210,7 +210,7 @@ class Runner_paired_stat_4:
     def __init__(self, buffer, buffer_adv, buffer_env, policy, policy_adv, policy_env, threading, reward_stop_n,
                  gamma, gae_lambda, min_lr, device,
                  episodes, episode_length, policy_create, save_epi_list,
-                 start_train_data_num, save_file):
+                 start_train_data_num, env_train_epi, save_file):
 
         # # 创建环境策略
 
@@ -235,6 +235,7 @@ class Runner_paired_stat_4:
         self.save_epi_list = np.array(save_epi_list, dtype=np.float32) - 1.
         self.save_file = save_file
         self.start_train_data_num = start_train_data_num
+        self.env_train_epi = env_train_epi
 
         self.time_save = deque()
         self.reward_list = []
@@ -339,9 +340,10 @@ class Runner_paired_stat_4:
             self.policy_adv.prep_rollout()
             # 训练policy_env
             if self.buffer_env.data_num >= self.start_train_data_num:
-                self.policy_env.prep_training()
-                value_env_losses, policy_env_losses = self.policy_env.train(self.buffer_env, same_length=True)
-                self.policy_env.prep_rollout()
+                if epi % self.env_train_epi == 0:
+                    self.policy_env.prep_training()
+                    value_env_losses, policy_env_losses = self.policy_env.train(self.buffer_env, same_length=True)
+                    self.policy_env.prep_rollout()
 
             # 存数据
             self.value_loss_all.append(sum(value_losses)/len(value_losses))
@@ -480,7 +482,7 @@ class Runner_paired_stat_4:
         formatted_now_time = datetime.now().strftime("%Y年%m月%d日 %H时%M分%S秒")
         if episode % 5 == 0:
             print("回合{}，奖励：{:.4f}，regret：{:.4f}，单步时间：{:.3f}s，预计剩余时间：{:.0f}h:{:.0f}m:{:.0f}s,"
-                  " 预计完成时间: {}, "
+                  " 预计完成时间: {} "
                   .format(episode, reward_epi, regret_epi, t_epi, t_h, t_m, t_s,
                           formatted_predict_end_time, ))
 
