@@ -222,7 +222,7 @@ class Runner_paired_dyn_env1_2:
     def __init__(self, buffer, buffer_adv, buffer_env, policy, policy_adv, policy_env, threading, reward_stop_n,
                  gamma, gae_lambda, min_lr, device,
                  episodes, episode_length, policy_create, save_epi_list,
-                 start_train_data_num, save_file):
+                 start_train_data_num, env_train_epi, save_file):
 
         # # 创建环境策略
 
@@ -247,6 +247,7 @@ class Runner_paired_dyn_env1_2:
         self.save_epi_list = np.array(save_epi_list, dtype=np.float32) - 1.
         self.save_file = save_file
         self.start_train_data_num = start_train_data_num
+        self.env_train_epi = env_train_epi
 
         self.time_save = deque()
         self.reward_list = []
@@ -351,9 +352,10 @@ class Runner_paired_dyn_env1_2:
             self.policy_adv.prep_rollout()
             # 训练policy_env
             if self.buffer_env.data_num >= self.start_train_data_num:
-                self.policy_env.prep_training()
-                value_env_losses, policy_env_losses = self.policy_env.train(self.buffer_env, same_length=True)
-                self.policy_env.prep_rollout()
+                if epi % self.env_train_epi == 0:
+                    self.policy_env.prep_training()
+                    value_env_losses, policy_env_losses = self.policy_env.train(self.buffer_env, same_length=True)
+                    self.policy_env.prep_rollout()
 
             # 存数据
             self.value_loss_all.append(sum(value_losses)/len(value_losses))
