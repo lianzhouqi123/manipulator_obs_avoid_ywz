@@ -563,5 +563,6 @@ class Runner_paired_stat_1:
 
         regrets = np.array(regrets).reshape([self.threading, 1, 1, 1])
         buffer_env_epi["rewards"] = regrets
+        buffer_env_epi["returns"] = regrets
 
         return buffer_env_epi
