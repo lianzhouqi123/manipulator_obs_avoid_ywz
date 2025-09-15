@@ -6,14 +6,16 @@ from developsuit.DRL_utils.Buffer.buffer1 import Buffer
 from developsuit.DRL_utils.GMM.gmm import GMM_model
 from developsuit.DRL_utils.Buffer.buffer_gmm4 import Buffer_gmm4
 from developsuit.DRL_utils.Buffer.buffer_reward_long import Buffer_reward_long
-from developsuit.DRL_utils.runner.runner_thrd_gmm.runner_gmm_env2_8 import Runner_gmm_env2_8 as Runner_use
-from developsuit.DRL_utils.runner.runner_thrd_gmm.runner_gmm_env2_8 import run
+from developsuit.DRL_utils.runner.runner_thrd_gmm.runner_gmm_env2_8_eval import Runner_gmm_env2_8_eval as Runner_use
+from developsuit.DRL_utils.runner.runner_thrd_gmm.runner_gmm_env2_8_eval import run
 from developsuit.envs.arm7d.env_gmm_2_3 import Env
 from developsuit.utils.log_train import *
 from developsuit.utils.utils import *
 from testfile.plot_reward_arm import plot_reward_arm
 from testfile.plot_value_loss import plot_value_loss
 from testfile.plot_D import plot_D
+from testfile.plot_eval_return import plot_eval_return
+from testfile.plot_eval_success_rate import plot_eval_success_rate
 from developsuit.DRL_utils.utils.MeadStd import *
 
 # 不同pre_train
@@ -21,14 +23,14 @@ from developsuit.DRL_utils.utils.MeadStd import *
 run_mode = "train"
 # run_mode = "test"
 
-load_file_test = "../../result/stat/302/"
+load_file_test = "../../result/stat/307/"
 epi_load = None
 # epi_load = 20000
 
 load_file_train = "../../result/stat/301/"
 load_file_train = None
 
-save_file = "../../result/stat/302/"
+save_file = "../../result/stat/307/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
@@ -81,15 +83,18 @@ half_DR = 0.3  # 难度值半衰点
 decay_halftime_DR = 5  # 半衰点半衰时长
 change_n_components = 200000
 n_fit_gmm = 20
-n_components_range = range(10, 11)
+n_components_range = range(15, 16)
 reward_long_max_epi = 500
-save_epi_list = [5010, 10000, 15000, 20000, 25000, 30000, 35000, 40000, 45000]
+# save_epi_list = [5010, 10000, 15000, 20000, 25000, 30000, 35000, 40000, 45000]
+save_epi_list = []
 
-ppo_epoch = 10
-mini_batch_size = 512
+ppo_epoch = 140
+mini_batch_size = 40
 threading = 10
 episodes = 50000
 episode_length = 500
+eval_epi = 100
+eval_times = 100
 
 env = Env(show_mode=show_mode)
 
@@ -138,7 +143,7 @@ if run_mode == "train":
                         good_sample_low_rate_start, good_sample_low_rate_end,
                         good_sample_high_rate_start, good_sample_high_rate_end,
                         episodes, episode_length, policy_create, pre_train_epoch, goal_save_radius,
-                        save_epi_list, save_file)
+                        eval_epi, eval_times, save_epi_list, save_file)
 
     text_func = log_func(env, runner, other_func)
 
@@ -149,7 +154,15 @@ if run_mode == "train":
     if not os.path.exists(save_file):
         os.mkdir(save_file)
 
-    (reward_list, value_loss_list, policy_loss_list, D_curr_list, env_is_gmm_list, train_info) = runner.run()
+    (reward_list, value_loss_list, policy_loss_list, D_curr_list, env_is_gmm_list,
+     eval_terminate_all, eval_return_all, train_info) = runner.run()
+
+    eval_return_all = np.array(eval_return_all)
+    eval_return_all = [np.mean(eval_return_all[eval_times * ii: eval_times * (ii + 1)])
+                       for ii in range(eval_return_all.size // eval_times)]
+    eval_terminate_all = np.array(eval_terminate_all)
+    eval_terminate_all = [np.mean(eval_terminate_all[eval_times * ii: eval_times * (ii + 1)])
+                       for ii in range(eval_terminate_all.size // eval_times)]
 
     ###########################################################
     # 存模型
@@ -168,6 +181,12 @@ if run_mode == "train":
     with open('{}/env_is_gmm.csv'.format(save_file), 'w', newline='') as f:
         writer = csv.writer(f)
         writer.writerow(env_is_gmm_list)
+    with open('{}/eval_terminate.csv'.format(save_file), 'w', newline='') as f:
+        writer = csv.writer(f)
+        writer.writerow(eval_terminate_all)
+    with open('{}/eval_return.csv'.format(save_file), 'w', newline='') as f:
+        writer = csv.writer(f)
+        writer.writerow(eval_return_all)
     ##########################################################
     # 画图
     fig_all = []
@@ -183,6 +202,14 @@ if run_mode == "train":
     fig_name_all.append(fig_name)
     fig = plot_D(save_file, isgmm_only=True, if_save=False, show_mode="no_show")
     fig_name = "D"
+    fig_all.append(fig)
+    fig_name_all.append(fig_name)
+    fig = plot_eval_return(save_file, if_save=False, show_mode="no_show", eval_epi=eval_epi)
+    fig_name = "eval_return"
+    fig_all.append(fig)
+    fig_name_all.append(fig_name)
+    fig = plot_eval_success_rate(save_file, if_save=False, show_mode="no_show", eval_epi=eval_epi)
+    fig_name = "eval_success_rate"
     fig_all.append(fig)
     fig_name_all.append(fig_name)
     ##########################################################
