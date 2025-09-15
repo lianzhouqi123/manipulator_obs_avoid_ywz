@@ -256,7 +256,7 @@ class Env(SingleArmDynObs):
 
     def get_reward_arrive(self, test=False):
         if test:
-            dis_min_t = 0.075
+            dis_min_t = 0.05
         else:
             dis_min_t = 0.02
         R_Arrive = 0.2

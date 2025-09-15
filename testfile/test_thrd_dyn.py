@@ -9,15 +9,16 @@ from developsuit.DRL_utils.GMM.gmm import GMM_model
 from developsuit.utils.utils import *
 from developsuit.utils.log_train import *
 
-load_file_test = "../result/dyn/133/"
+load_file_test = "../result/dyn/136/"
 # load_file_gmm = "../result/dyn/131/"
-# load_file_test = "../result/dyn/209/"
-load_file_gmm = "../result/dyn/209/"
+# load_file_test = "../result/dyn/220/"
+load_file_gmm = "../result/dyn/220/"
 # load_file_test = "../result/paired/103/"
 # load_file_gmm = "../result/paired/103/"
 
 # log_file_all = "../log/test_thrd_gmm/"
 log_file_all = None
+
 
 show_mode = "no_show"
 
@@ -36,7 +37,7 @@ done_sleep = True
 cnt_done = True
 
 env_reset_state = "random"
-env_reset_state = "gmm"
+# env_reset_state = "gmm"
 # env_reset_state = "difficult_stage"
 
 if success_ratio_test:
