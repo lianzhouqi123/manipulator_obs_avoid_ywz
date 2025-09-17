@@ -22,12 +22,12 @@ from developsuit.DRL_utils.utils.MeadStd import *
 run_mode = "train"
 # run_mode = "test"
 
-load_file_test = "../../result/dyn/221/"
+load_file_test = "../../result/dyn/222/"
 
 load_file_train = "../../result/dyn/101/"
 load_file_train = None
 
-save_file = "../../result/dyn/221/"
+save_file = "../../result/dyn/222/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
@@ -66,10 +66,10 @@ gae_lambda = 0.95
 device = torch.device("cuda")
 
 buffer_save_1epi_max = 20
-good_sample_low_rate_start = 0.8
-good_sample_low_rate_end = -0.3
-good_sample_high_rate_start = 1.1
-good_sample_high_rate_end = 0.0
+good_sample_low_rate_start = 0.7
+good_sample_low_rate_end = -0.4
+good_sample_high_rate_start = 1.0
+good_sample_high_rate_end = -0.1
 pre_train_epoch = 6000
 explore_rate = 0.5
 explore_rate_pre = 0.7
@@ -88,7 +88,7 @@ save_epi_list = []
 ppo_epoch = 20
 mini_batch_size = 256
 threading = 10
-episodes = 40000
+episodes = 30000
 episode_length = 400
 eval_epi = 100
 eval_times = 100
