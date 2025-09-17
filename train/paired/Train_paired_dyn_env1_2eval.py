@@ -20,12 +20,12 @@ from developsuit.DRL_utils.utils.MeadStd import *
 run_mode = "train"
 # run_mode = "test"
 
-load_file_test = "../../result/paired/104/"
+load_file_test = "../../result/paired/105/"
 
 load_file_train = "../../result/paired/101/"
 load_file_train = None
 
-save_file = "../../result/paired/104/"
+save_file = "../../result/paired/105/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
@@ -64,8 +64,8 @@ device = torch.device("cuda")
 
 start_train_data_num = 100
 buffer_env_size = 100
-ppo_epoch_env = 2
-mini_batch_size_env = 64
+ppo_epoch_env = 10
+mini_batch_size_env = 16
 env_train_epi = 10
 
 save_epi_list = []
@@ -74,7 +74,7 @@ save_epi_list = []
 ppo_epoch = 20
 mini_batch_size = 256
 threading = 10
-episodes = 40000
+episodes = 30000
 episode_length = 400
 eval_epi = 100
 eval_times = 100

@@ -21,18 +21,18 @@ from developsuit.DRL_utils.utils.MeadStd import *
 # 130开始降action为0.01【2025.9.11】
 # 加入evaluator【2025.9.13】
 run_mode = "train"
-run_mode = "test"
+# run_mode = "test"
 
-load_file_test = "../../result/dyn/136/"
+load_file_test = "../../result/dyn/138/"
 
 load_file_train = "../../result/dyn/101/"
 load_file_train = None
 
-save_file = "../../result/dyn/136/"
+save_file = "../../result/dyn/138/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
-# show_mode = "no_show"
+show_mode = "no_show"
 
 success_ratio_test = False
 # success_ratio_test = True
@@ -89,7 +89,7 @@ save_epi_list = []
 ppo_epoch = 20
 mini_batch_size = 256
 threading = 10
-episodes = 40000
+episodes = 30000
 episode_length = 400
 eval_epi = 100
 eval_times = 100
