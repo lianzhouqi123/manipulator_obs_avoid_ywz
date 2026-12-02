@@ -9,7 +9,7 @@ class Arena:  # 场景初始化
         self._mjcf_model.option.gravity = g
         self._mjcf_model.option.flag.warmstart = "enable"
 
-        self.size_ground = np.array([4, 8])
+        self.size_ground = np.array([5, 8])
         size_block = 0.5
 
         # chequered = self._mjcf_model.asset.add(

@@ -1,7 +1,7 @@
 import time
 import numpy as np
 from developsuit.DRL_utils.GMM.gmm import GMM_model
-from developsuit.envs.env_gmm_2_3 import Env
+from developsuit.envs.arm7d.env_gmm_2_3 import Env
 from developsuit.DRL_utils.GMM.gmm_condition import conditional_gmm, GaussianMixture
 from developsuit.DRL_utils.GMM.plot_gmm_obs_env import Env_gmm_plot
 
@@ -55,8 +55,9 @@ def cal_gmm_obstacle(gmm, env, goal, obs_num):
 
 if __name__ == "__main__":
     load_file1 = f"../result/gmm/644/"
+    load_file1 = f"../result/stat/304/"
     plotepi = None
-    plotepi = 5010
+    # plotepi = 5010
     # plotepi = 20000
     # plotepi = 40000
 

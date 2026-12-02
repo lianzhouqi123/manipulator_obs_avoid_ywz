@@ -1,61 +1,25 @@
-训练开始时间为：2025-09-14 14:12:36
-训练结束时间为：2025-09-14 14:13:05
-共训练400个循环，共执行144917个步长，总训练时间为：0h:0m:29s，平均单循环时间：0.737s
-reward_scale_parameter: n = 144917, m = -0.1101, s = 0.8291
+import time as t
+import io
+from multiprocessing import Lock, Value, Array, Queue, Process, queues
+from datetime import datetime, timedelta
+from collections import deque
+from developsuit.DRL_utils.utils.MeadStd import *
+from developsuit.DRL_utils.PPO import *
+from developsuit.DRL_utils.NN.nn2 import *
+from developsuit.envs.arm7d.env_gmm_2_3 import Env
 
-#########################################################################
+lock = Lock()
 
-训练使用的文件（内容可能在后续训练中修改，文件名仅供参考）
+# 加入了evaluator
 
-demo_file_path : /home/yinwz/PycharmProjects/manipulator_obs_avoid_ywz/train/dyn/Train_gmm_dyn_env1_3.py
-train_env_file_path : /home/yinwz/PycharmProjects/manipulator_obs_avoid_ywz/developsuit/envs/dynamic/env_gmm_dyn_1_2.py
-network_file_path : /home/yinwz/PycharmProjects/manipulator_obs_avoid_ywz/developsuit/DRL_utils/NN/nn2.py
-policy_file_path : /home/yinwz/PycharmProjects/manipulator_obs_avoid_ywz/developsuit/DRL_utils/PPO/Policy.py
-gmm_file_path : /home/yinwz/PycharmProjects/manipulator_obs_avoid_ywz/developsuit/DRL_utils/GMM/gmm.py
-Buffer_file_path : /home/yinwz/PycharmProjects/manipulator_obs_avoid_ywz/developsuit/DRL_utils/Buffer/buffer1.py
-runner_file_path : /home/yinwz/PycharmProjects/manipulator_obs_avoid_ywz/developsuit/DRL_utils/runner/runner_gmm_dyn/runner_gmm_dyn_env2_1.py
-save_file_path : ../../result/dyn/136/
-load_file_path : None
+def _t2n(x):
+    return x.cpu().detach().numpy()
 
-#########################################################################
-
-训练使用的超参数
-
-threading : 10
-episodes : 40
-episode_length : 400
-actor_lr : 0.0002
-critic_lr : 0.0006
-min_lr : 0
-mini_batch_size : 256
-gamma : 0.98
-gae_lambda : 0.95
-ppo_epoch : 20
-n_fit_gmm : 20
-explore_rate : 0.4
-explore_rate_pre : 0.7
-change_n_components : 200000
-n_components_range : range(30, 31)
-good_sample_low_rate_start : 0.7
-good_sample_low_rate_end : -0.3
-good_sample_high_rate_start : 1.0
-good_sample_high_rate_end : 0.0
-half_DR : 0.3
-half_timestep : 2
-decay_rate_time : 0.5
-decay_halftime_DR : 5
-pre_train_epoch : 500000
-buffer_save_1epi_max : 20
-goal_save_radius : 0.001
-save_epi_list : []
-
-#########################################################################
-
-训练函数
 
 def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
         reward_long_queue, D_curr_queue, kk, all_step, all_episode, reward_epi0, reward_long_median,
-        r_scal_para_queue, shared_array, buffer_queue, buffer_gmm_queue, eval_queue, finish_flag, stop_flag, eval_flag,
+        r_scal_para_queue, shared_array, buffer_queue, buffer_gmm_queue, eval_queue,
+        have_data_num_queue, finish_flag, stop_flag, eval_flag,
         seed, seed_policy):
     np.random.seed(seed)
     # 创建策略
@@ -172,18 +136,6 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
                 with lock:
                     all_step.value = all_step.value + 1
 
-            if dones[0, 0, 0]:
-                if eval_flag[kk] == 0:
-                    buffer["obs"] = buffer["obs"][0: i_step+1]
-                    buffer["critic_obs"] = buffer["critic_obs"][0: i_step + 1]
-                    buffer["actions"] = buffer["actions"][0: i_step + 1]
-                    buffer["action_log_probs"] = buffer["action_log_probs"][0: i_step + 1]
-                    buffer["action_norms"] = buffer["action_norms"][0: i_step + 1]
-                    buffer["values"] = buffer["values"][0: i_step + 2]
-                    buffer["rewards"] = buffer["rewards"][0: i_step + 1]
-                    buffer["dones"] = buffer["dones"][0: i_step + 1]
-                break
-
         if eval_flag[kk] == 0:
             # 计算return
             # 计算T+1的value
@@ -205,7 +157,6 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
                 buffer["returns"][step] = gae + buffer["values"][step]
                 reward_long_all[step] = reward_long.reshape([])
 
-            buffer["returns"] = buffer["returns"][0: buffer["rewards"].shape[0]]
             buffer["values"] = buffer["values"][0:-1]
 
             # 计算gmm label
@@ -230,6 +181,7 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
 
             # 传到主线程
             buffer_queue.put(buffer)
+            have_data_num_queue.put(np.sum(np.array(have_data)))
             if len(gmm_data_list) > 0:
                 gmm_data_list = np.vstack(gmm_data_list)
                 gmm_done_list = np.vstack(gmm_done_list)[have_data]
@@ -328,10 +280,8 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
                     t.sleep(0.1)
             break
 
-#########################################################################
 
-训练函数
-
+class Runner_gmm_env2_8_eval_save_gmm_num:
     def __init__(self, buffer, buffer_gmm, buffer_reward_long, policy, gmm_model, threading, reward_stop_n,
                  gamma, gae_lambda, min_lr, device, change_n_components, n_components_range, n_fit_gmm, explore_rate,
                  explore_rate_pre,
@@ -387,54 +337,15 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
         self.reward_long_median = Value("d", 0.0)
         self.r_scal_para = [0, 0, 0]
 
-#########################################################################
-
-    def cal_good_sample_rate(self, epi):
-        self.good_sample_low_rate = ((self.good_sample_low_rate_end - self.good_sample_low_rate_start)
-                                     / self.episodes * (epi - self.episodes) + self.good_sample_low_rate_end)
-        self.good_sample_high_rate = ((self.good_sample_high_rate_end - self.good_sample_high_rate_start)
-                                      / self.episodes * (epi - self.episodes) + self.good_sample_high_rate_end)
-
-        if self.good_sample_low_rate < -1e-3:
-            self.good_sample_low_rate = -1e-3
-        if self.good_sample_high_rate < 0.3:
-            self.good_sample_high_rate = 0.3
-
-#########################################################################
-
-    def log_epi(self, t_start, episode, reward_epi, gmm_buffer_size, DR_mean, value_loss_mean, reward_long_median):
-        episode = int(episode)
-        self.time_save.append(t_start)
-        episode = int(episode)
-        t_end = t.time()
-        t_epi = t_end - t_start
-        t_nepi = t_end - self.time_save[0]
-        t_left = t_nepi * (self.episodes - 1 - episode) / len(self.time_save)
-        t_h = t_left // 3600
-        t_m = (t_left - 3600 * t_h) // 60
-        t_s = (t_left - 3600 * t_h - 60 * t_m) // 1
-        predict_end_time = datetime.now() + timedelta(seconds=t_left)
-        formatted_predict_end_time = predict_end_time.strftime("%Y年%m月%d日 %H时%M分%S秒")
-        formatted_now_time = datetime.now().strftime("%Y年%m月%d日 %H时%M分%S秒")
-        if episode % 5 == 0:
-            # print("回合{}，奖励：{:.4f}，GMM数据量：{:d}，DR平均值：{:.3f}，单步时间：{:.3f}s，预计剩余时间：{:.0f}h:{:.0f}m:{:.0f}s,"
-            #       " 预计完成时间: {}, n={:.1e}, m={:.3f}, s={:.3f}, Vloss = {:.4f}"
-            #       .format(episode, reward_epi, gmm_buffer_size, DR_mean, t_epi, t_h, t_m, t_s,
-            #               formatted_predict_end_time, self.r_scal_para[0], self.r_scal_para[1], self.r_scal_para[2],
-            #               value_loss_mean))
-            print("回合{}，奖励：{:.4f}，GMM数据量：{:d}，DR平均值：{:.3f}，单步时间：{:.3f}s，预计剩余时间：{:.0f}h:{:.0f}m:{:.0f}s,"
-                  " 预计完成时间: {}, Vloss = {:.4f}, r_long_median = {:.3f}"
-                  .format(episode, reward_epi, gmm_buffer_size, DR_mean, t_epi, t_h, t_m, t_s,
-                          formatted_predict_end_time, value_loss_mean, reward_long_median))
-
-#########################################################################
-
     def run(self):
         start_time = datetime.now()
         start_time_sec = t.time()
         self.time_save = deque(maxlen=50)
         eval_terminate_all = []
         eval_return_all = []
+        have_data_num_avg_all = []
+        buffer_gmm_num_avg_epi_all = []
+        buffer_gmm_num_avg_all = []
 
         policy_actor_queue = Queue()
         policy_critic_queue = Queue()
@@ -445,6 +356,7 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
         env_info_queue = Queue()
         reward_long_queue = Queue()
         D_curr_queue = Queue()
+        have_data_num_queue = Queue()
         threads = []
         list_shared_arr = [self.episode_length, self.gamma, self.gae_lambda, self.reward_stop_n, self.goal_save_radius]
         shared_array = Array('f', len(list_shared_arr))
@@ -488,7 +400,7 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
                                    env_info_queue, reward_long_queue, D_curr_queue,
                                    kk, self.all_step, self.all_episode, self.reward_epi0, self.reward_long_median,
                                    r_scal_para_queue, shared_array, buffer_queue, buffer_gmm_queue, eval_queue,
-                                   finish_flag, stop_flag, eval_flag, seed, seed_policy))
+                                   have_data_num_queue, finish_flag, stop_flag, eval_flag, seed, seed_policy))
             threads.append(thread)
             policy_actor_queue.put(policy_para_actor)
             policy_critic_queue.put(policy_para_critic)
@@ -509,16 +421,23 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
             # 取数据
             buffer_all = []
             buffer_gmm_all = []
+            have_data_num_epi = []
+            buffer_gmm_num_epi = []
             for kk in range(self.threading):
                 buffer = buffer_queue.get()
                 buffer_all.append(buffer)
                 buffer_gmm = buffer_gmm_queue.get()
                 buffer_gmm_all.append(buffer_gmm)
+                buffer_gmm_num_epi.append(buffer_gmm["data"].shape[0])
+                have_data_num_epi.append(have_data_num_queue.get())
+            have_data_num_avg_all.append(sum(have_data_num_epi)/len(have_data_num_epi))
+            buffer_gmm_num_avg_epi_all.append(sum(buffer_gmm_num_epi)/len(buffer_gmm_num_epi))
 
             # 放入buffer
             self.buffer.insert(buffer_all)
             self.buffer_gmm.insert(buffer_gmm_all)
             self.buffer_gmm.forget(self.good_sample_low_rate, self.good_sample_high_rate)
+            buffer_gmm_num_avg_all.append(self.buffer_gmm.data_num)
             # 训练policy
             self.policy.prep_training()
             value_losses, policy_losses = self.policy.train(self.buffer, same_length=True)
@@ -705,6 +624,11 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
                 garbage = eval_queue.get_nowait()
             except queues.Empty:
                 break
+        while 1:
+            try:
+                garbage = have_data_num_queue.get_nowait()
+            except queues.Empty:
+                break
         # 确保清除所有内存后，再关闭子进程
         with lock:
             for kk in range(self.threading):
@@ -735,503 +659,41 @@ def run(policy_create, policy_actor_queue, policy_critic_queue, env_info_queue,
         print(train_info)
 
         return (self.reward_list, self.value_loss_all, self.policy_loss_all, self.D_curr_all, self.env_is_gmm_all,
-                eval_terminate_all, eval_return_all, train_info)
-
-#########################################################################
-
-奖励函数
-
-    def __init__(self, show_mode="no_show"):
-        g = np.array([0, 0, -9.8])
-        # g = np.array([0, 0, -1.6])
-        super().__init__(show_mode=show_mode, obstacle_have=True, obstacle_size_mode="random",
-                         obstacle_pos_mode="dyn", g=g)
-        self.easy_state_count = None
-        self.difficult_state_count = None
-        self.target_end = None
-        self.dis_t_old = None
-
-        self.obs_dim_robot = 23
-        self.action_dim_robot = 7
-        self.obs_critic_dim = self.obs_dim_robot
-        self.arm_vel_max_step = np.array([0.01] * self.arm.num_joints)
-        self.action_max = self.arm_vel_max_step
-        self.env_create_info_size = 9
-
-        # self.max_obs_dis = 1.5  # 相对于基座
-        self.target_range = np.array([[0.3, 0.55], [-0.3, 0.3], [0.1, 0.2]])
-        self.goal_space = np.array([[0.3, 0.55], [-0.3, 0.3], [0.1, 0.2]])
-
-        self.rdm_pos_range = np.array([[0.2, 0.45],
-                                       [-0.4, 0.4],
-                                       [1.50, 1.6], ]) #  随机初始化的范围
-        self.norm_pos_range = np.array([[0.2, 0.45], [-0.8, 0.8], [0., 2.]])  # 过程中归一化的范围
-        self.rdm_size_range = np.array([[0.03, 0.03], ])
-        self.obstacle_arena.set_property(rdm_pos_range=self.rdm_pos_range, rdm_size_range=self.rdm_size_range)
-
-        self.obs_freeze_step_max = 50
-        self.rdm_vel_range = np.array([[0., 0.], [-1., 1.], [-1., 1.]]) #  随机初始化的范围
-        self.norm_vel_range = np.array([[-1., 1.], [-1., 1.], [-6., 1.]])  # 过程中归一化的范围
-
-        self.add_space(self.goal_space, color=np.array([0.0, 0.0, 0.5]), alpha=0.1)
-        self.add_space(self.rdm_pos_range, color=np.array([0.0, 0.5, 0.0]), alpha=0.1)
-
-#########################################################################
-
-    def add_dis_sensors(self, body2=None, geom2=None):
-        # 添加传感器
-        sensors = []
-        for ii in range(len(self.arm.geoms)):
-            geom = self.arm.geoms[ii]  # mesh物体
-
-            # 添加fromto传感器
-            sensor = self.mjcf_model.sensor.add(element_name="distance", geom1=geom, body2=body2, geom2=geom2,
-                                                cutoff="2.0")
-            sensors.append(sensor)
-
-        return sensors
-
-#########################################################################
-
-    def add_space(self, space, color, alpha):
-        space = space.reshape([3, 2])
-        pos = np.mean(space, axis=1)
-        size = space[:, 1] - pos
-        color = color.reshape([3])
-
-        space = self._arena.mjcf_model.worldbody.add("body", mocap=True)
-        space.add(
-            "geom",
-            type="box",
-            size=[size[0], size[1], size[2]],
-            rgba=[color[0], color[1], color[2], alpha],
-            conaffinity=0,
-            contype=0,
-            pos=[pos[0], pos[1], pos[2]],
-            quat=[1, 0, 0, 0],
-        )
-
-#########################################################################
-
-    def change_dis_sensors(self, geom2):
-        for ii in range(len(self.mjcf_model.sensor.distance)):
-            self.mjcf_model.sensor.distance[ii].geom2 = geom2
-
-#########################################################################
-
-    def env_info(self):
-        if not self.in_goal_space(self.arm_xpos[0]):
-            return None
-
-        # 目标位置
-        arm_xpos_norm = ((self.arm_xpos[0] - self.goal_space[:, 0]) /
-                           (self.goal_space[:, 1] - self.goal_space[:, 0]) * 2 - 1).reshape([-1, 3])
-        # 障碍物位置
-        obs_pos_norm = ((self.obs_ini_pos.reshape([-1]) - self.norm_pos_range[:, 0]) /
-                        (self.norm_pos_range[:, 1] - self.norm_pos_range[:, 0]) * 2 - 1).reshape([-1, 3])
-        # 释放速度
-        obs_vel = self.obs_ini_vel.reshape([-1])
-        obs_velyz = obs_vel[1:3]
-        obs_velyz_norm = ((obs_velyz - self.norm_vel_range[1:3, 0]) /
-                          (self.norm_vel_range[1:3, 1] - self.norm_vel_range[1:3, 0]) * 2 - 1).reshape([-1, 2])
-        # 释放时间
-        obs_freeze_step_norm = np.array([self.obs_freeze_step / self.obs_freeze_step_max * 2 - 1]).reshape([-1, 1])
-
-        data = np.hstack((arm_xpos_norm, obs_pos_norm, obs_velyz_norm, obs_freeze_step_norm))
-
-        return data
-
-#########################################################################
-
-    def env_info2norm(self, env_info):
-        env_info = env_info.reshape([-1, 9])
-        # 目标位置
-        target_end = env_info[:, 0:3]
-        target_end_norm = ((target_end - self.goal_space[:, 0]) /
-                           (self.goal_space[:, 1] - self.goal_space[:, 0]) * 2 - 1).reshape([-1, 3])
-        # 障碍物位置
-        obs_pos = env_info[:, 3:6]
-        obs_pos_norm = ((obs_pos - self.rdm_pos_range[:, 0]) /
-                        (self.rdm_pos_range[:, 1] - self.rdm_pos_range[:, 0]) * 2 - 1).reshape([-1, 3])
-        # 释放速度
-        obs_vel_yz = env_info[:, 6:8]
-        obs_velyz_norm = ((obs_vel_yz - self.rdm_vel_range[1:3, 0]) /
-                        (self.rdm_vel_range[1:3, 1] - self.rdm_vel_range[1:3, 0]) * 2 - 1).reshape([-1, 2])
-        # 释放时间
-        obs_freeze_step = env_info[:, 8:9]
-        obs_freeze_step_norm = (obs_freeze_step / self.obs_freeze_step_max * 2 - 1).reshape([-1, 1])
-
-        env_info_norm = np.vstack((target_end_norm, obs_pos_norm, obs_velyz_norm, obs_freeze_step_norm))
-
-        return env_info_norm
-
-#########################################################################
-
-    def env_info_from_norm(self, env_info_norm):
-        env_info_norm = env_info_norm.reshape([-1, 9])
-        # 目标位置
-        target_end_norm = env_info_norm[:, 0:3]
-        target_end = target_end_norm * (self.goal_space[:, 1] - self.goal_space[:, 0]) / 2 \
-                     + (self.goal_space[:, 1] + self.goal_space[:, 0]) / 2
-        # 障碍物位置
-        obs_pos_norm = env_info_norm[:, 3:6]
-        obs_pos = obs_pos_norm * (self.rdm_pos_range[:, 1] - self.rdm_pos_range[:, 0]) / 2 \
-                  + (self.rdm_pos_range[:, 1] + self.rdm_pos_range[:, 0]) / 2
-        # 释放速度
-        obs_vel_yz_norm = env_info_norm[:, 6:8]
-        obs_velyz = obs_vel_yz_norm * (self.rdm_vel_range[1:3, 1] - self.rdm_vel_range[1:3, 0]) / 2 \
-                        + (self.rdm_vel_range[1:3, 1] + self.rdm_vel_range[1:3, 0]) / 2
-        # 释放时间
-        obs_freeze_step_norm = env_info_norm[:, 8:9]
-        obs_freeze_step = (obs_freeze_step_norm + 1) * self.obs_freeze_step_max / 2
-
-        env_info = np.hstack((target_end, obs_pos, obs_velyz, obs_freeze_step))
-
-        return env_info
-
-#########################################################################
-
-    def get_dis_sensors(self, sensors):
-        data = np.array(self.physics.bind(sensors).sensordata)
-
-        return data
-
-#########################################################################
-
-    def get_obs(self):
-        # 机器人关节角[7]
-        arm_qpos = self.arm_qpos.reshape([-1]) / m.pi
-        # 机器人关节角速度[7]
-        arm_qvel = self.arm_qvel.reshape([-1]) / m.pi
-        # 目标相对位置 [3] 相对于基座
-        target_pos = ((self.target_end - self.goal_space[:, 0]) /
-                           (self.goal_space[:, 1] - self.goal_space[:, 0]) * 2 - 1).reshape([-1])
-        # 障碍物信息 [6] 相对于基座
-        obs_pos_rel = ((self.obstacle_pos[0, :] - self.norm_pos_range[:, 0]) /
-         (self.norm_pos_range[:, 1] - self.norm_pos_range[:, 0]) * 2 - 1).reshape([-1])  # 相对于基座
-        obs_vel_rel = ((self.obstacle_vel[0, :] - self.norm_vel_range[:, 0]) /
-                       (self.norm_vel_range[:, 1] - self.norm_vel_range[:, 0]) * 2 - 1).reshape([-1])  # 相对于基座
-
-        observation = np.hstack((arm_qpos, arm_qvel, target_pos, obs_pos_rel, obs_vel_rel))
-
-        return observation.reshape([-1])
-
-#########################################################################
-
-    def get_reward(self, test=False):
-        # 到达奖励
-        R_T, flag_arrive, dis_t = self.get_reward_arrive(test)
-        self.dis_t_old = dis_t.copy()
-
-        # 动作奖励
-        R_A = self.get_reward_action()
-
-        # 障碍奖励
-        R_obstacle, cnt = self.get_reward_robot_obs()
-
-        reward = R_T + R_obstacle + R_A
-
-        return reward, flag_arrive, cnt
-
-#########################################################################
-
-    def get_reward_action(self):
-        c_A = 0.01
-        R_A = - c_A * np.linalg.norm(self.arm_qvel)
-
-        return R_A
-
-#########################################################################
-
-    def get_reward_arrive(self, test=False):
-        if test:
-            dis_min_t = 0.075
-        else:
-            dis_min_t = 0.02
-        R_Arrive = 0.2
-
-        # 算每个follower的目标位置
-        target_ref_end = self.target_end - self.arm_xpos
-        dis_t = np.linalg.norm(target_ref_end, axis=1)
-
-        # self.dis_t_old - dis_t > 0
-        R_T = 35 * (self.dis_t_old - dis_t)
-        R_T[self.dis_t_old < dis_t] -= 0.15
-
-        # dis_t < dis_min_t
-        R_T[dis_t < dis_min_t] = R_Arrive
-
-        flag_arrive = np.array([False])
-        # dis_t < dis_min_t
-        flag_arrive[dis_t < dis_min_t] = True
-
-        return R_T, flag_arrive, dis_t
-
-#########################################################################
-
-    def get_reward_robot_obs(self):
-        safe_dis = 0.005
-        delta_o1, delta_o2, delta_o3 = 0.045, 0.445, 0.255
-        c_O = 0.2 + np.linalg.norm(self.obstacle_vel) * 3 / 3
-        R_Is_Cnt = -25
-
-        # 保持安全距离
-        obs_dis_safe = self.obs_dis - safe_dis
-
-        # 障碍奖励
-        dis_obstacle = np.min(obs_dis_safe, keepdims=True)
-        R_obstacle = np.zeros([1])
-
-        # dis_obstacle < delta_o1
-        logic1 = dis_obstacle < delta_o1
-        R_obstacle[logic1] = -0.5 * (
-                1 / (delta_o1 + delta_o3) - 1 / (delta_o2 + delta_o3)) ** 2
-        # dis_obstacle < delta_o2
-        logic2 = np.logical_and(delta_o1 <= dis_obstacle, dis_obstacle < delta_o2)
-        R_obstacle[logic2] = -0.5 * (1 / (dis_obstacle[logic2] + delta_o3) - 1 / (delta_o2 + delta_o3)) ** 2
-
-        R_obstacle *= c_O
-
-        # 小于safe dis 或其他碰撞
-        if self.cnt_id.size != 0:
-            R_obstacle += R_Is_Cnt
-            cnt = True
-        elif np.sum(dis_obstacle <= 0) > 0:
-            R_obstacle[dis_obstacle <= 0] += R_Is_Cnt
-            cnt = True
-        else:
-            cnt = False
-
-        return R_obstacle, cnt
-
-#########################################################################
-
-    def in_goal_space(self, pos):
-        pos = pos.reshape([-1])
-        if (self.goal_space[:, 0] < pos).all() and (pos < self.goal_space[:, 1]).all():
-            return True
-        else:
-            return False
-
-#########################################################################
-
-    def init_env(self, obs_pos=None, obs_size=None, obs_freeze_step=None, obs_ini_vel=None):
-        # 初始末端位置，距中心0.7的正三角形
-        # arm_init = np.array([0., 0., 0., -10.0, 0., 0., 0.]) / 180 * m.pi
-        arm_init = np.array([0.0, -70.0, 0.0, -110.0, 0.0, 20.0, 0.0]) / 180 * m.pi
-        self.i_step = 0
-
-        # 更改障碍物尺寸
-        if self.obstacle_have:
-            self.obstacle_arena.reset(obs_size)
-            self.obstacle_arena.obstacle_create(obs_size)
-
-            # 障碍物距离探测器
-            self.change_dis_sensors(self.obstacle_arena.geoms[0])
-
-        self.physics_create()
-        if self.obstacle_have:
-            if self.obstacle_pos_mode == "dyn":
-                if obs_freeze_step is None:
-                    self.obs_freeze_step = np.random.random_integers(0, self.obs_freeze_step_max)
-                else:
-                    self.obs_freeze_step = int(obs_freeze_step)
-
-                # 单障碍物模式，注意vel要[-1, 3]
-                if obs_ini_vel is None:
-                    # x轴不加速度
-                    vel_y = np.random.uniform(low=self.rdm_vel_range[1, 0], high=self.rdm_vel_range[1, 1])
-                    vel_z = np.random.uniform(low=self.rdm_vel_range[2, 0], high=self.rdm_vel_range[2, 1])
-                    vel = np.array([0, vel_y, vel_z])
-                    self.obs_ini_vel = vel.reshape([-1, 3])
-                else:
-                    self.obs_ini_vel = obs_ini_vel.reshape([-1, 3])
-
-            elif self.obstacle_pos_mode == "fixed":
-                self.obs_freeze_step = int(1e5)
-                self.obs_ini_vel = np.zeros([1, 3])  # 单障碍物模式
-                if obs_ini_vel is not None or obs_freeze_step is not None:
-                    print("当前模式为固定障碍，obs_ini_vel和obs_freeze_step将失效")
-
-            else:
-                raise "不支持的obstacle_pos_mode"
-
-
-        # 重置物理系统，带入值
-        with self.physics.reset_context():
-            self.arm.init_env(arm_init)
-            if self.obstacle_have:
-                self.obstacle_arena.obstacle_set_pos(self.physics, obs_pos)
-            self.obs_ini_pos = self.obstacle_pos.copy()
-
-        # 显示
-        self.render()
-        pass
-
-#########################################################################
-
-    def physics_create(self):
-        # 关闭老的物理模型
-        if self._viewer is not None:
-            if self._viewer.is_running():
-                self._viewer.close()
-        if self.physics is not None:
-            del self.physics
-        # 生成物理模型
-        self.physics = mjcf.Physics.from_mjcf_model(self._arena.mjcf_model)
-        self.physics.data.time = 0.01
-        self._timestep = self.physics.model.opt.timestep
-        self.contact = self.physics.data.contact
-        if self.show_mode == "show":
-            self._viewer = mujoco.viewer.launch_passive(self.physics.model.ptr, self.physics.data.ptr)
-            # self._viewer.cam.distance = 2.75
-            # self._viewer.cam.elevation = -35
-            # self._viewer.cam.lookat = [0.25, 0.5, 0]
-            self._viewer.cam.distance = 1.75
-            self._viewer.cam.elevation = -25
-            self._viewer.cam.azimuth = 60
-            self._viewer.cam.lookat = [0.25, 0.0, 0.4]
-
-        # 控制器
-        self.arm.create_controller(self.physics)
-
-        # 允许碰撞对
-        self.cnt_permit_id = np.array([[self.ground_geom_id[0], obstacle_id]
-                                       for obstacle_id in self.obstacles_id]).reshape([-1, 2])
-
-#########################################################################
-
-    def physics_step(self):
-        self.arm.step()
-        if self.obstacle_have:
-            if self.obs_freeze_step is not None:
-                if self.i_step < self.obs_freeze_step:
-                    self.obstacle_arena.freeze_obs(self.physics)
-                    self.obstacle_arena.obstacle_set_pos(self.physics, self.obs_ini_pos)
-                elif self.i_step == self.obs_freeze_step:
-                    self.obstacle_arena.obstacle_set_vel(self.physics, self.obs_ini_vel)
-
-        # 物理系统执行
-        self.physics.step()
-        self.i_step += 1
-        # 显示
-        self.render()
-
-#########################################################################
-
-    def render(self):
-        if self.show_mode == "show":
-            # 可视化
-            self._step_start = time.time()
-            self._viewer.sync()
-            time_until_next_step = self._timestep - (time.time() - self._step_start)
-            if time_until_next_step > 0:
-                time.sleep(time_until_next_step)
-
-#########################################################################
-
-    def reset(self, env_info_norm=None):
-        x_min = self.target_range[0, 0]
-        y_min = self.target_range[1, 0]
-        z_min = self.target_range[2, 0]
-        x_range = self.target_range[0, 1] - x_min
-        y_range = self.target_range[1, 1] - y_min
-        z_range = self.target_range[2, 1] - z_min
-        if env_info_norm is None:
-            super().init_env()
-
-            good_target = False
-            for ii in range(50):
-                self.target_end = (np.array([x_range, y_range, z_range]) * np.random.rand(3)
-                                   + np.array([x_min, y_min, z_min]))
-                for jj in range(10):
-                    dis_obs = (np.linalg.norm(self.target_end - self.obstacle_pos, axis=1) - 0.1
-                               - self.obstacle_size[:, 0])
-                    if np.min(dis_obs) < 0:
-                        index = np.argmin(dis_obs)
-                        self.target_end = ((self.target_end - self.obstacle_pos[index, :])
-                                           / np.linalg.norm(self.target_end - self.obstacle_pos[index, :])
-                                           * (0.1 + self.obstacle_size[index, 0] + 1e-4)
-                                           + self.obstacle_pos[index, :]
-                                           )
-                    elif ((self.target_range[:, 0] < self.target_end).all()
-                          and (self.target_end < self.target_range[:, 1]).all()):
-                        good_target = True
-                        break
-                    else:
-                        good_target = False
-                        break
-                if good_target:
-                    break
-        elif type(env_info_norm) == str:
-            if env_info_norm == "edge":
-                super().init_env()
-                self.target_end = (np.array([x_range, y_range, z_range]) * np.random.rand(3)
-                                   + np.array([x_min, y_min, z_min]))
-                Aback = y_range * z_range
-                Aleft = x_range * z_range
-                Aright = x_range * z_range
-                Abottom = x_range * y_range
-                Aall = Aback + Aleft + Aright + Abottom
-                face_probs = [Aback / Aall, Aleft / Aall, Aright / Aall, Abottom / Aall]
-                face = np.random.choice([0, 1, 2, 3], p=face_probs)
-                if face == 0:
-                    # back
-                    self.target_end[0] = self.target_range[0, 1]
-                elif face == 1:
-                    # left
-                    self.target_end[1] = self.target_range[1, 1]
-                elif face == 2:
-                    # right
-                    self.target_end[1] = self.target_range[1, 0]
-                elif face == 3:
-                    # bottom
-                    self.target_end[2] = self.target_range[2, 0]
-        else:
-            env_info = self.env_info_from_norm(env_info_norm.reshape([-1]))
-            target_end, obs_pos, obs_velyz, obs_freeze_step = (
-                env_info[:, 0:3], env_info[:, 3:6], env_info[:, 6:8], env_info[:, 8:9])
-            # 初始速度加上x轴
-            obs_ini_vel = np.hstack((np.zeros([1]), obs_velyz.reshape([-1]))).reshape([1, 3])
-
-            # 初始化环境
-            super().init_env(obs_pos=obs_pos, obs_size=self.rdm_size_range[0, 0].reshape([-1, 1]),
-                             obs_freeze_step=obs_freeze_step, obs_ini_vel=obs_ini_vel)
-
-            self.target_end = target_end.reshape([-1])
-
-        self.physics.bind(self.mocap_t).mocap_pos[:] = (
-            np.array([self.target_end[0], self.target_end[1], self.target_end[2]]))
-
-        target_ref_end = self.target_end - self.arm_xpos
-        self.dis_t_old = np.linalg.norm(target_ref_end, axis=1)
-
-#########################################################################
-
-    def robots_ctrl(self, joints=None, joint_steps=None):
-        joint, joint_step = None, None
-        if joints is not None:
-            joint = joints.reshape([-1])
-        if joint_steps is not None:
-            joint_step = joint_steps.reshape([-1])
-        self.arm.ctrl(joint_arm=joint, joint_arm_step=joint_step, max_arm_sec=self.arm_vel_max_sec)
-
-#########################################################################
-
-    def step(self, action, test=False):
-        action = action.reshape([1, -1])
-        self.robots_ctrl(joint_steps=action)
-        self.physics_step()
-
-        reward, flag_arrive, cnt = self.get_reward(test)
-        terminate = np.logical_and(flag_arrive, self.is_cnt_obs_ground)
-        done = np.logical_or(terminate, cnt)
-
-        R_terminate = 3
-        if terminate[0]:
-            reward += R_terminate
-
-        return reward, done, terminate, cnt
-
-#########################################################################
-
+                eval_terminate_all, eval_return_all, have_data_num_avg_all,
+                buffer_gmm_num_avg_epi_all, buffer_gmm_num_avg_all, train_info)
+
+    def log_epi(self, t_start, episode, reward_epi, gmm_buffer_size, DR_mean, value_loss_mean, reward_long_median):
+        episode = int(episode)
+        self.time_save.append(t_start)
+        episode = int(episode)
+        t_end = t.time()
+        t_epi = t_end - t_start
+        t_nepi = t_end - self.time_save[0]
+        t_left = t_nepi * (self.episodes - 1 - episode) / len(self.time_save)
+        t_h = t_left // 3600
+        t_m = (t_left - 3600 * t_h) // 60
+        t_s = (t_left - 3600 * t_h - 60 * t_m) // 1
+        predict_end_time = datetime.now() + timedelta(seconds=t_left)
+        formatted_predict_end_time = predict_end_time.strftime("%Y年%m月%d日 %H时%M分%S秒")
+        formatted_now_time = datetime.now().strftime("%Y年%m月%d日 %H时%M分%S秒")
+        if episode % 5 == 0:
+            # print("回合{}，奖励：{:.4f}，GMM数据量：{:d}，DR平均值：{:.3f}，单步时间：{:.3f}s，预计剩余时间：{:.0f}h:{:.0f}m:{:.0f}s,"
+            #       " 预计完成时间: {}, n={:.1e}, m={:.3f}, s={:.3f}, Vloss = {:.4f}"
+            #       .format(episode, reward_epi, gmm_buffer_size, DR_mean, t_epi, t_h, t_m, t_s,
+            #               formatted_predict_end_time, self.r_scal_para[0], self.r_scal_para[1], self.r_scal_para[2],
+            #               value_loss_mean))
+            print("回合{}，奖励：{:.4f}，GMM数据量：{:d}，DR平均值：{:.3f}，单步时间：{:.3f}s，预计剩余时间：{:.0f}h:{:.0f}m:{:.0f}s,"
+                  " 预计完成时间: {}, Vloss = {:.4f}, r_long_median = {:.3f}"
+                  .format(episode, reward_epi, gmm_buffer_size, DR_mean, t_epi, t_h, t_m, t_s,
+                          formatted_predict_end_time, value_loss_mean, reward_long_median))
+
+    def cal_good_sample_rate(self, epi):
+        self.good_sample_low_rate = ((self.good_sample_low_rate_end - self.good_sample_low_rate_start)
+                                     / self.episodes * (epi - self.episodes) + self.good_sample_low_rate_end)
+        self.good_sample_high_rate = ((self.good_sample_high_rate_end - self.good_sample_high_rate_start)
+                                      / self.episodes * (epi - self.episodes) + self.good_sample_high_rate_end)
+
+        if self.good_sample_low_rate < -1e-3:
+            self.good_sample_low_rate = -1e-3
+        if self.good_sample_high_rate < 0.3:
+            self.good_sample_high_rate = 0.3

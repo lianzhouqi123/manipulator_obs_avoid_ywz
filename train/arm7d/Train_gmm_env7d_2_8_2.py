@@ -23,14 +23,14 @@ from developsuit.DRL_utils.utils.MeadStd import *
 run_mode = "train"
 # run_mode = "test"
 
-load_file_test = "../../result/stat/306/"
+load_file_test = "../../result/stat/326/"
 epi_load = None
 # epi_load = 20000
 
 load_file_train = "../../result/stat/301/"
 load_file_train = None
 
-save_file = "../../result/stat/306/"
+save_file = "../../result/stat/326/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
@@ -49,8 +49,8 @@ cal_DR = True
 
 env_reset_state = "random"
 # env_reset_state = "edge"
-# env_reset_state = "gmm"
-env_reset_state = "difficult_stage"
+env_reset_state = "gmm"
+# env_reset_state = "difficult_stage"
 
 if success_ratio_test:
     done_stop = True
@@ -74,7 +74,7 @@ good_sample_low_rate_end = -0.3
 good_sample_high_rate_start = 1.0
 good_sample_high_rate_end = 0.0
 pre_train_epoch = 5000
-explore_rate = 0.4
+explore_rate = 0.
 explore_rate_pre = 0.7
 goal_save_radius = 1e-3
 half_timestep = 400  # 回合数半衰期
@@ -83,9 +83,9 @@ half_DR = 0.3  # 难度值半衰点
 decay_halftime_DR = 5  # 半衰点半衰时长
 change_n_components = 200000
 n_fit_gmm = 20
-n_components_range = range(10, 11)
+n_components_range = range(30, 31)
 reward_long_max_epi = 500
-# save_epi_list = [5010, 10000, 15000, 20000, 25000, 30000, 35000, 40000, 45000]
+# save_epi_list = [10000, 20000, 30000, 40000]
 save_epi_list = []
 
 ppo_epoch = 140
