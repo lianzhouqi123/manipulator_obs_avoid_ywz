@@ -4,19 +4,15 @@ from multiprocessing import Lock, Value, Process
 import time
 from developsuit.DRL_utils.PPO.Policy import *
 from developsuit.DRL_utils.NN.nn2 import *
-from developsuit.envs.arm7d.env_stat_2 import Env as TestEnv
+from developsuit.envs.arm7d.env_gmm_2_3 import Env as TestEnv
 from developsuit.DRL_utils.GMM.gmm import GMM_model
 from developsuit.utils.utils import *
 from developsuit.utils.log_train import *
 
-load_file_test = "../result/stat/305/"
-load_file_gmm = "../result/stat/139/"
-# load_file_test = "../result/stat/208/"
-# load_file_gmm = "../result/stat/208/"
-# load_file_test = "../result/gmm/644/"
-# load_file_gmm = "../result/gmm/644/"
-# load_file_test = "../result/paired/201/"
-# load_file_gmm = "../result/paired/201/"
+# load_file_test = "../result/stat/313/"
+load_file_test = "../result/paired/206/"
+# load_file_gmm = "../result/stat/308/"
+load_file_gmm = "../result/gmm/644/"
 
 # log_file_all = "../log/test_thrd_gmm/"
 log_file_all = None
@@ -26,8 +22,8 @@ show_mode = "no_show"
 success_ratio_test = False
 success_ratio_test = True
 
-threading = 20
-test_episodes = 50
+threading = 10
+test_episodes = 1000
 episode_length = 400
 
 # 测试选项

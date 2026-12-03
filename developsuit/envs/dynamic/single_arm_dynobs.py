@@ -30,7 +30,10 @@ class SingleArmDynObs:
 
         # 障碍物
         if self.obstacle_have:
-            self.obstacle_arena = Dyn_Obs(self._arena, obs_num=1)
+            if obstacle_pos_mode == "plot":
+                self.obstacle_arena = Dyn_Obs_Plot(self._arena, obs_num=15)
+            else:
+                self.obstacle_arena = Dyn_Obs(self._arena, obs_num=1)
 
             self.obstacle_arena.reset()
             self.obstacle_arena.obstacle_create()
@@ -87,6 +90,11 @@ class SingleArmDynObs:
             self._viewer.cam.azimuth = 60
             self._viewer.cam.lookat = [0.25, 0.0, 0.4]
 
+            self._viewer.cam.distance = 2.25
+            self._viewer.cam.elevation = -35
+            self._viewer.cam.azimuth = 50
+            self._viewer.cam.lookat = [0.45, 0.0, 0.9]
+
         # 控制器
         self.arm.create_controller(self.physics)
 
@@ -111,7 +119,7 @@ class SingleArmDynObs:
 
         self.physics_create()
         if self.obstacle_have:
-            if self.obstacle_pos_mode == "dyn":
+            if self.obstacle_pos_mode == "dyn" or self.obstacle_pos_mode == "plot":
                 if obs_freeze_step is None:
                     self.obs_freeze_step = np.random.random_integers(0, self.obs_freeze_step_max)
                 else:
@@ -132,7 +140,6 @@ class SingleArmDynObs:
                 self.obs_ini_vel = np.zeros([1, 3])  # 单障碍物模式
                 if obs_ini_vel is not None or obs_freeze_step is not None:
                     print("当前模式为固定障碍，obs_ini_vel和obs_freeze_step将失效")
-
             else:
                 raise "不支持的obstacle_pos_mode"
 

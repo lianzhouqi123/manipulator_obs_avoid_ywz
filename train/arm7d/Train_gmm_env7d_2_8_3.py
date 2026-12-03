@@ -21,20 +21,20 @@ from developsuit.DRL_utils.utils.MeadStd import *
 # 不同pre_train
 # 注意修改runner中的env
 run_mode = "train"
-# run_mode = "test"
+run_mode = "test"
 
-load_file_test = "../../result/stat/307/"
+load_file_test = "../../result/stat/319/"
 epi_load = None
 # epi_load = 20000
 
 load_file_train = "../../result/stat/301/"
 load_file_train = None
 
-save_file = "../../result/stat/307/"
+save_file = "../../result/stat/319/"
 save_file_trackfig = "../fig/aaa/"
 
 show_mode = "show"
-show_mode = "no_show"
+# show_mode = "no_show"
 
 success_ratio_test = False
 # success_ratio_test = True
@@ -74,7 +74,7 @@ good_sample_low_rate_end = -0.3
 good_sample_high_rate_start = 1.0
 good_sample_high_rate_end = 0.0
 pre_train_epoch = 5000
-explore_rate = 0.4
+explore_rate = 0.6
 explore_rate_pre = 0.7
 goal_save_radius = 1e-3
 half_timestep = 400  # 回合数半衰期
@@ -83,10 +83,10 @@ half_DR = 0.3  # 难度值半衰点
 decay_halftime_DR = 5  # 半衰点半衰时长
 change_n_components = 200000
 n_fit_gmm = 20
-n_components_range = range(15, 16)
+n_components_range = range(30, 31)
 reward_long_max_epi = 500
-# save_epi_list = [5010, 10000, 15000, 20000, 25000, 30000, 35000, 40000, 45000]
-save_epi_list = []
+save_epi_list = [10000, 20000, 30000, 40000]
+# save_epi_list = []
 
 ppo_epoch = 140
 mini_batch_size = 40

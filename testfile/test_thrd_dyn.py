@@ -9,12 +9,11 @@ from developsuit.DRL_utils.GMM.gmm import GMM_model
 from developsuit.utils.utils import *
 from developsuit.utils.log_train import *
 
-load_file_test = "../result/dyn/133/"
-# load_file_gmm = "../result/dyn/131/"
-# load_file_test = "../result/dyn/221/"
-load_file_gmm = "../result/dyn/221/"
-# load_file_test = "../result/paired/104/"
-# load_file_gmm = "../result/paired/103/"
+load_file_test = "../result/dyn/222/"
+# load_file_test = "../result/paired/106/"
+load_file_gmm = "../result/dyn/222/"
+load_file_paired = "../result/paired/106/"
+
 
 # log_file_all = "../log/test_thrd_gmm/"
 log_file_all = None
@@ -25,8 +24,8 @@ show_mode = "no_show"
 success_ratio_test = False
 success_ratio_test = True
 
-threading = 20
-test_episodes = 50
+threading = 25
+test_episodes = 400
 episode_length = 300
 
 # 测试选项
@@ -38,6 +37,7 @@ cnt_done = True
 
 env_reset_state = "random"
 env_reset_state = "gmm"
+env_reset_state = "paired"
 # env_reset_state = "difficult_stage"
 
 if success_ratio_test:
@@ -73,6 +73,18 @@ def env_test(episodes, all_episode0, all_success0, all_cnt0, all_not_arrive0, k,
     gmm_model = GMM_model()
     if env_reset_state == "gmm":
         gmm_model.load_model(load_file=load_file_gmm)
+    if env_reset_state == "paired":
+        from developsuit.DRL_utils.paired.ACagent import ACAgent as ACAgent_env
+        actor_env_obs_dim = 16
+        actor_env_act_dim = env.env_create_info_size
+        actor_env_max_act = 1
+        critic_env_obs_dim = 16
+        agent_env = ACAgent_env(actor_env_obs_dim, actor_env_act_dim, actor_env_max_act, critic_env_obs_dim, device)
+        agent_env.actor.eval()
+
+        actor_path = load_file_paired + "actorenv.pth"
+        agent_env.actor.load_state_dict(torch.load(actor_path, map_location='cuda', weights_only=True))
+
     env.reset()
     xpos_start = env.arm_xpos.copy()
 
@@ -92,6 +104,18 @@ def env_test(episodes, all_episode0, all_success0, all_cnt0, all_not_arrive0, k,
             obsinfo_norm = env. obsinfo_norm(obs_pos).reshape([-1])
             obsinfo_norm = np.clip(obsinfo_norm, -1., 1.)
             env_create_info = np.hstack((goal_pos_norm, obsinfo_norm)).reshape([-1])
+            env.reset(env_create_info)
+        elif env_reset_state == "paired":
+            obs = np.random.uniform(-1, 1, [1, agent_env.actor.obs_dim]).astype(np.float32)
+            obs = np.expand_dims(obs, axis=0)
+
+            # 计算robot动作
+            with torch.no_grad():
+                obs = torch.tensor(obs, dtype=torch.float32, device=device)
+                actions, _s, _ = agent_env.actor(obs, deterministic=True)
+                actions = actions.cpu().detach().numpy()
+
+            env_create_info = actions.reshape([agent_env.actor.act_dim])
             env.reset(env_create_info)
         else:
             env.reset()
